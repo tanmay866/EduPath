@@ -67,6 +67,11 @@ export const loginValidation = [
     .notEmpty()
     .withMessage('Password is required'),
 
+  body(['email', 'loginId'])
+    .optional({ values: 'falsy' })
+    .isString()
+    .withMessage('Email and login ID must be text'),
+
   body().custom((value, { req }) => {
     if (!req.body.loginId && !req.body.email) {
       throw new Error('Either loginId or email must be provided');
@@ -86,8 +91,7 @@ export const forgotPasswordValidation = [
     .notEmpty()
     .withMessage('Email is required')
     .isEmail()
-    .withMessage('Please provide a valid email address')
-    .normalizeEmail(),
+    .withMessage('Please provide a valid email address'),
 
   handleValidationErrors,
 ];
@@ -106,8 +110,7 @@ export const verifyOtpValidation = [
     .notEmpty()
     .withMessage('Email is required')
     .isEmail()
-    .withMessage('Please provide a valid email address')
-    .normalizeEmail(),
+    .withMessage('Please provide a valid email address'),
 
   body('otp')
     .trim()
@@ -127,8 +130,7 @@ export const resendOtpValidation = [
     .notEmpty()
     .withMessage('Email is required')
     .isEmail()
-    .withMessage('Please provide a valid email address')
-    .normalizeEmail(),
+    .withMessage('Please provide a valid email address'),
 
   handleValidationErrors,
 ];
