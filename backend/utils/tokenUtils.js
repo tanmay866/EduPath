@@ -36,6 +36,22 @@ export const verifyToken = (token) => {
 };
 
 /**
+ * Whether a token was issued before the account's password last changed.
+ *
+ * Resetting a password is what somebody does when an attacker is already
+ * signed in, so it has to end the sessions that exist. `iat` is in whole
+ * seconds; rounding the change down the same way is what keeps the token
+ * issued straight after it from being refused.
+ *
+ * @param {{iat: number}} decoded - verified token payload
+ * @param {Date} [passwordChangedAt] - absent if it has never changed
+ */
+export const predatesPasswordChange = (decoded, passwordChangedAt) => {
+  if (!passwordChangedAt) return false;
+  return decoded.iat < Math.floor(new Date(passwordChangedAt).getTime() / 1000);
+};
+
+/**
  * Generate reset password token
  * 
  * @returns {Object} Object containing token and hashed token
