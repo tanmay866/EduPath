@@ -51,7 +51,7 @@ const Terms = () => (
       </MicroLabel>
 
       <Para>
-        EduPath is a student project built at CHARUSAT University. Using it means accepting what
+        EduPath is a student project. Using it means accepting what
         follows. It is short because there is not much to say: nothing here is paid for, nothing is
         sold, and the honest limits of the product matter more than a page of clauses.
       </Para>

@@ -152,7 +152,7 @@ const About = () => (
 
       <SubHeading>Who built it</SubHeading>
       <Para>
-        EduPath started as a final-year engineering project at CHARUSAT University and is still
+        EduPath started as a final-year engineering project and is still
         run by the people who built it. If something is broken or wrong, the contact form reaches
         a person.
       </Para>

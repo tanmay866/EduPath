@@ -10,8 +10,6 @@ Everything here works backwards from that: assessments produce scores, scores
 produce a gap against a role, the gap produces a schedule, and the schedule
 reshuffles itself as work gets finished or missed.
 
-Built at CHARUSAT University.
-
 - Live app: https://my-edupath.vercel.app
 - API: https://edupath-backend-h8h1.onrender.com
 - Analysis service: https://edupath-ai-service-yea1.onrender.com
@@ -73,42 +71,144 @@ utilities and Lucide for icons.
 
 ## Running it locally
 
-You need Node 18 or newer, Python 3.10 or newer, and a MongoDB connection
-string. The app runs without most of the third-party keys — features that need
-a key it does not have will say so rather than break.
+The steps below are for Windows. Run them in **Command Prompt**; on macOS and
+Linux, see [the differences](#macos-and-linux).
 
-### Backend
+### 1. Install
 
-```bash
-cd backend
-npm install
-cp .env.example .env   # then fill it in, see below
-npm run dev            # localhost:4000
+- [Git](https://git-scm.com/download/win)
+- [Node.js](https://nodejs.org) 22 or newer
+- [Python 3.11](https://www.python.org/downloads/release/python-3119/) (tick
+  "Add python.exe to PATH" in the installer)
+- [Poppler for Windows](https://github.com/oschwartz10612/poppler-windows/releases),
+  needed to read scanned PDF resumes. Unzip it and add its `Library\bin` folder
+  to PATH.
+
+Open a new Command Prompt afterwards so it sees the new PATH.
+
+### 2. Get your own accounts
+
+Use your own keys and database. Do not borrow the `.env` files from someone
+else's deployment.
+
+- **MongoDB Atlas** (free): create a cluster and a database user, add your IP
+  address under Network Access, and copy the connection string. Put `/edupath`
+  before the `?` as the database name.
+- **Groq** (free): an API key, for quizzes and mock interviews.
+- **A Gmail app password**: signup sends a verification code, and email is the
+  only way to receive it. (`BREVO_API_KEY` works too.)
+
+### 3. Download
+
+```bat
+git clone https://github.com/tanmay866/EduPath.git
 ```
 
-### Analysis service
+The next three steps each need their own Command Prompt window, opened in the
+folder where you ran that command. Leave all three running.
 
-```bash
-cd ai_service
-python -m venv .venv
-source .venv/bin/activate      # .venv\Scripts\activate on Windows
+### 4. Backend (window 1)
+
+```bat
+cd EduPath\backend
+npm install
+copy .env.example .env
+notepad .env
+```
+
+Fill in these lines, then save:
+
+```
+MONGODB_URI=<your Atlas connection string>
+JWT_SECRET=<a long random string>
+GROQ_API_KEY=<your Groq key>
+EMAIL_USER=<your Gmail address>
+EMAIL_PASSWORD=<your Gmail app password>
+EMAIL_FROM=<your Gmail address>
+PYTHON_PATH=python
+```
+
+This prints a random string you can use for `JWT_SECRET`:
+
+```bat
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Load the quiz topics into your new database, then start the server:
+
+```bat
+npm run seed
+node scripts/seedCurriculumTopics.js
+npm run dev
+```
+
+It runs on `localhost:4000`.
+
+### 5. Analysis service (window 2)
+
+```bat
+cd EduPath\ai_service
+py -3.11 -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-python main.py                 # localhost:8000, docs at /docs
+pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+copy .env.example .env
+notepad .env
 ```
 
-First run downloads OCR and NLP models, which takes a while and a few GB.
+Set `MONGODB_URI` to the same connection string as the backend, save, then:
 
-### Frontend
+```bat
+python main.py
+```
 
-```bash
-cd frontend
+It runs on `localhost:8000`, with API docs at `/docs`. The install and the first
+resume upload download a few GB of models. If `torch` fails to load with a DLL
+error, install the
+[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
+### 6. Frontend (window 3)
+
+```bat
+cd EduPath\frontend
 npm install
-npm run dev            # localhost:5173
+copy .env.example .env
+npm run dev
 ```
+
+Open <http://localhost:5173> and sign up.
 
 The frontend needs `VITE_API_URL` set at build time. Without it, it falls back
 to the current host on port 4000 and logs an error — which is right for local
 development and wrong in production, so set it there.
+
+### Optional features
+
+The app runs without these; each one only switches on its own feature. All go
+in `backend\.env`.
+
+| Feature | Set |
+|---|---|
+| CS fundamentals quiz | `QUIZ_API_KEY` |
+| Profile pictures and file storage | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| DOCX to PDF in the resume builder | `FREECONVERT_API_KEY` |
+| Publishing portfolios to Vercel | `VERCEL_TOKEN` |
+
+ATS scoring works out of the box using keyword overlap. To add semantic
+matching, run `pip install -r ..\backend\requirements.txt` in window 2 (with
+the virtual environment active) and set `PYTHON_PATH` in `backend\.env` to the
+full path of `ai_service\.venv\Scripts\python.exe`.
+
+### macOS and Linux
+
+- Use `cp` instead of `copy`, and `/` in paths.
+- Create the environment with `python3.11 -m venv .venv` and activate it with
+  `source .venv/bin/activate`.
+- Set `PYTHON_PATH=python3`.
+- Install Poppler with `brew install poppler` or your package manager
+  (`poppler-utils` on Debian and Ubuntu).
+- On Linux, `seedCurriculumTopics.js` fails because it imports
+  `models/Category.js` and the file is named `category.js`.
 
 ## Configuration
 

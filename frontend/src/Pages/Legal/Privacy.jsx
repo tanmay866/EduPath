@@ -103,7 +103,7 @@ const Privacy = () => (
       </MicroLabel>
 
       <Para>
-        EduPath is a student project built at CHARUSAT University. It is not a company, there is no
+        EduPath is a student project. It is not a company, there is no
         advertising on it, and nothing you put into it is sold or shared with anyone for marketing.
         This page lists what is actually stored, which is a shorter list than most products of this
         kind, and a longer one than a page of reassurance would suggest.
