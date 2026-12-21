@@ -18,6 +18,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import User from '../models/userModel.js';
 import generateUserId from '../utils/generateUserId.js';
+import { passwordError } from '../utils/passwordRule.js';
 
 const {
   ADMIN_EMAIL,
@@ -27,17 +28,6 @@ const {
   MONGODB_URI,
   MONGO_URI,
 } = process.env;
-
-// Mirrors the express-validator chains in middlewares/validationMiddleware.js.
-// The rule lives only inside those chains, so there is nothing to import — if
-// it changes there, change it here too.
-const passwordError = (value) => {
-  if (value.length < 6) return 'at least 6 characters';
-  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value)) {
-    return 'an uppercase letter, a lowercase letter and a number';
-  }
-  return null;
-};
 
 const fail = (message) => {
   console.error(`\n✖ ${message}\n`);

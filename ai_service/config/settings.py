@@ -19,23 +19,15 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     DEBUG: bool = os.getenv("DEBUG", "true").lower() == "true"
     
-    # HuggingFace Configuration
-    HUGGINGFACE_API_KEY: Optional[str] = os.getenv("HUGGINGFACE_API_KEY")
-    HUGGINGFACE_API_TOKEN: Optional[str] = os.getenv("HUGGINGFACE_API_TOKEN")
-    
-    # Model Configuration
-    # google/flan-t5-base was the default and is no longer served by any
-    # HuggingFace inference provider — a request for it fails outright. This
-    # one is served as a conversational model, which is what the client asks
-    # for, and is ungated, so a fresh checkout with a valid token works.
-    LLM_MODEL: str = os.getenv(
-        "LLM_MODEL",
-        "HuggingFaceH4/zephyr-7b-beta"
-    )
+    # Language model for study advice. The names and defaults match the
+    # backend's groqConfig.js, so a retired model is replaced the same way in
+    # both places.
+    GROQ_API_KEY: Optional[str] = os.getenv("GROQ_API_KEY")
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
+    GROQ_FALLBACK_MODEL: str = os.getenv("GROQ_FALLBACK_MODEL") or "openai/gpt-oss-20b"
 
     # LLM Parameters
     LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.7"))
-    LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "2048"))
     
     # Cache Configuration
     USE_MODEL_CACHE: bool = os.getenv("USE_MODEL_CACHE", "true").lower() == "true"
@@ -50,11 +42,6 @@ class Settings(BaseSettings):
     # Logging
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     LOG_FILE: str = os.getenv("LOG_FILE", "ai_service.log")
-    
-    # Skill Assessment Thresholds
-    BEGINNER_THRESHOLD: float = 50.0
-    INTERMEDIATE_THRESHOLD: float = 70.0
-    ADVANCED_THRESHOLD: float = 85.0
     
     # Score Weights
     ACCURACY_WEIGHT: float = 0.6

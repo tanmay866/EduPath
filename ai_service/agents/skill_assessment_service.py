@@ -14,6 +14,26 @@ from models.agent_models import AgentAssessment
 from models.schemas import AIAnalysis
 
 
+GROQ_URL = "https://api.groq.com/openai/v1"
+ADVICE_MAX_TOKENS = 1000
+# Two tries have to fit inside the 30 seconds the backend waits.
+ADVICE_TIMEOUT_SECONDS = 10
+
+# Easiest first; the harder a level, the more it says about the skill.
+LEVEL_WEIGHTS = {"beginner": 0.2, "intermediate": 0.3, "advanced": 0.5}
+SECURE_ACCURACY = 60
+# A quiz may ask only one or two questions at a level, so one slip proves little.
+MISSES_THAT_SHOW_A_GAP = 2
+READINESS = {
+    "weak_beginner": 20.0,
+    "weak_intermediate": 40.0,
+    "strong_beginner": 60.0,
+    "weak_advanced": 40.0,
+    "strong_intermediate": 80.0,
+    "strong_advanced": 100.0,
+}
+
+
 class SkillAssessmentService:
     """
     AI Service for comprehensive skill assessment analysis
@@ -28,55 +48,55 @@ class SkillAssessmentService:
 
     def _initialize_llm(self):
         """
-        Connect to HuggingFace inference.
+        Connect to Groq, which the backend already uses for interviews and quizzes.
 
-        This used to go through langchain's HuggingFaceEndpoint, and had been
-        dead for some time. langchain-huggingface 0.1.x calls
-        InferenceClient.post, which huggingface_hub removed in 0.30 — so the
-        object constructed, the probe raised, and every assessment quietly
-        answered from the rule-based fallback while the startup log scrolled
-        past.
-
-        Three separate things were wrong underneath that:
-
-          - the wrapper and the hub were version-locked to each other, and the
-            hub is pinned >=0.30 for Python 3.13 support, so they could not
-            both be satisfied;
-          - the call asked for task "text2text-generation", but the configured
-            model is a chat model. HuggingFace now serves it only as
-            "conversational" and rejects the other task by name;
-          - the fallback default, google/flan-t5-base, is no longer served by
-            any provider at all.
-
-        The client is called directly now. langchain was imported for a prompt
-        template and a one-step chain — an f-string and a single call — and
-        this was its only use anywhere in the service, so the whole dependency
-        tree goes with it and cannot break this again.
+        This went through HuggingFace before and had stopped working in four
+        ways at once: the model was no longer served by anyone, a placeholder
+        key hid the real one, the pinned client did not know the providers that
+        were left, and the account had no credit. Every learner got templates
+        and only the startup log said so. Sharing the backend's provider and
+        model names means there is one account and one list to keep current.
         """
-        token = self.settings.HUGGINGFACE_API_KEY or self.settings.HUGGINGFACE_API_TOKEN
-        if not token:
-            print("⚠️  No HuggingFace token configured.")
-            print("🔄 Using rule-based analysis. Recommendations are still produced,")
-            print("   but they are templated rather than generated.")
-            self.llm = None
+        if not self.settings.GROQ_API_KEY:
+            print("⚠️  No GROQ_API_KEY configured. Study advice will be templated.")
             return
 
+        # The HuggingFace client speaks the same protocol Groq does.
+        self.llm = InferenceClient(
+            base_url=GROQ_URL,
+            api_key=self.settings.GROQ_API_KEY,
+            timeout=ADVICE_TIMEOUT_SECONDS,
+        )
         try:
-            client = InferenceClient(token=token, timeout=self.settings.REQUEST_TIMEOUT)
-            # A real round trip, not just construction. Reachability, the
-            # token, the model and the task are all only provable by calling.
-            client.chat_completion(
-                messages=[{"role": "user", "content": "ping"}],
-                model=self.settings.LLM_MODEL,
-                max_tokens=5,
-            )
-            self.llm = client
-            print(f"✅ LLM ready: {self.settings.LLM_MODEL}")
+            # A real round trip, not just construction. Reachability, the key
+            # and the model are only provable by calling.
+            self._ask("Reply with the word ready.")
+            print("✅ LLM ready: Groq")
         except Exception as e:
-            print(f"⚠️  LLM unavailable ({type(e).__name__}: {e})")
-            print("🔄 Using rule-based analysis. Recommendations are still produced,")
-            print("   but they are templated rather than generated.")
+            print(f"⚠️  LLM unavailable ({type(e).__name__}: {e}). Study advice will be templated.")
             self.llm = None
+
+    def _ask(self, prompt: str) -> str:
+        """One answer from the first model that gives one; raises if none does."""
+        last_error = None
+        for model in (self.settings.GROQ_MODEL, self.settings.GROQ_FALLBACK_MODEL):
+            # The gpt-oss models think first, and that is spent from max_tokens.
+            options = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else None
+            try:
+                response = self.llm.chat_completion(
+                    messages=[{"role": "user", "content": prompt}],
+                    model=model,
+                    max_tokens=ADVICE_MAX_TOKENS,
+                    temperature=self.settings.LLM_TEMPERATURE,
+                    extra_body=options,
+                )
+                text = (response.choices[0].message.content or "").strip()
+                if text:
+                    return text
+                last_error = RuntimeError(f"{model} returned an empty answer")
+            except Exception as e:
+                last_error = e
+        raise last_error
 
     async def assess_skill(
         self,
@@ -87,7 +107,8 @@ class SkillAssessmentService:
         answers: List[Dict],
         career_path: str,
         user_level: str = "Intermediate",
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
+        missed_questions: Optional[List[str]] = None
     ) -> AIAnalysis:
         """
         Perform comprehensive skill assessment analysis
@@ -101,6 +122,7 @@ class SkillAssessmentService:
             career_path: Target career path (MERN, AI, Cyber, etc.)
             user_level: User's current experience level
             user_id: Optional user ID for database storage
+            missed_questions: Text of the questions answered wrongly
 
         Returns:
             AIAnalysis object with comprehensive assessment results
@@ -116,7 +138,8 @@ class SkillAssessmentService:
             difficulty_breakdown,
             answers,
             career_path,
-            user_level
+            user_level,
+            missed_questions
         )
 
         # Build response
@@ -152,14 +175,14 @@ class SkillAssessmentService:
         difficulty_breakdown: Dict,
         answers: List[Dict],
         career_path: str,
-        user_level: str
+        user_level: str,
+        missed_questions: Optional[List[str]] = None
     ) -> Dict:
         """Core analysis logic (runs synchronously in executor)"""
 
         # Calculate skill strength score
         skill_strength = self._calculate_skill_strength(
             normalized_score,
-            accuracy,
             difficulty_breakdown
         )
 
@@ -171,10 +194,7 @@ class SkillAssessmentService:
         )
 
         # Determine performance category
-        performance_category = self._categorize_performance(
-            skill_strength,
-            difficulty_breakdown
-        )
+        performance_category = self._categorize_performance(difficulty_breakdown)
 
         # Generate recommendations
         if self.llm:
@@ -182,7 +202,8 @@ class SkillAssessmentService:
                 skill_name,
                 performance_category,
                 weak_areas,
-                career_path
+                career_path,
+                missed_questions
             )
         else:
             recommendations = self._generate_rule_based_recommendations(
@@ -193,7 +214,7 @@ class SkillAssessmentService:
 
         # Suggest next steps
         next_steps = self._suggest_next_steps(
-            skill_strength,
+            performance_category,
             weak_areas,
             career_path,
             skill_name
@@ -213,36 +234,28 @@ class SkillAssessmentService:
             "performanceInsights": performance_insights
         }
 
-    def _calculate_skill_strength(
-        self,
-        normalized_score: float,
-        accuracy: float,
-        difficulty_breakdown: Dict
-    ) -> float:
-        """Calculate weighted skill strength score"""
-        # Base score from normalized score
-        base_score = normalized_score * self.settings.ACCURACY_WEIGHT
+    @staticmethod
+    def _levels_asked(difficulty_breakdown: Dict) -> List[str]:
+        """
+        The levels a quiz covered, easiest first.
 
-        # Difficulty bonus/penalty
-        beginner_acc = difficulty_breakdown['beginner']['accuracy']
-        intermediate_acc = difficulty_breakdown['intermediate']['accuracy']
-        advanced_acc = difficulty_breakdown['advanced']['accuracy']
+        A level with no questions arrives with an accuracy of 0, which means
+        "not asked" and must never be read as "all wrong".
+        """
+        return [level for level in LEVEL_WEIGHTS if difficulty_breakdown[level]['attempted'] > 0]
 
-        # Weighted difficulty score
-        difficulty_score = (
-            beginner_acc * 0.2 +
-            intermediate_acc * 0.3 +
-            advanced_acc * 0.5
-        ) * self.settings.DIFFICULTY_WEIGHT * 100
+    def _calculate_skill_strength(self, score: float, difficulty_breakdown: Dict) -> float:
+        """The score out of 100, leaning towards how the harder questions went."""
+        asked = self._levels_asked(difficulty_breakdown)
+        if not asked:
+            return min(100, max(0, score))
 
-        # Combine scores
-        skill_strength = base_score + difficulty_score
-
-        # Apply penalty for unbalanced performance
-        if beginner_acc < 50 or (advanced_acc > 80 and beginner_acc < 80):
-            skill_strength *= 0.9  # 10% penalty for weak fundamentals
-
-        return min(100, max(0, skill_strength))
+        weight = sum(LEVEL_WEIGHTS[level] for level in asked)
+        by_level = sum(
+            difficulty_breakdown[level]['accuracy'] * LEVEL_WEIGHTS[level] for level in asked
+        ) / weight
+        strength = score * self.settings.ACCURACY_WEIGHT + by_level * self.settings.DIFFICULTY_WEIGHT
+        return min(100, max(0, strength))
 
     def _identify_weak_areas(
         self,
@@ -275,68 +288,60 @@ class SkillAssessmentService:
                         weak_areas.append(f"Conceptual understanding in {diff.lower()} topics")
 
         # Add specific weak areas based on skill
-        if difficulty_breakdown['beginner']['accuracy'] < 60:
+        asked = self._levels_asked(difficulty_breakdown)
+        if 'beginner' in asked and difficulty_breakdown['beginner']['accuracy'] < SECURE_ACCURACY:
             weak_areas.append(f"Fundamental {skill_name} principles")
 
-        if difficulty_breakdown['advanced']['accuracy'] < 40:
+        if 'advanced' in asked and difficulty_breakdown['advanced']['accuracy'] < 40:
             weak_areas.append(f"Advanced {skill_name} applications and patterns")
 
-        return list(set(weak_areas))[:5]
+        return list(dict.fromkeys(weak_areas))[:5]
 
-    def _categorize_performance(
-        self,
-        skill_strength: float,
-        difficulty_breakdown: Dict
-    ) -> str:
-        """Categorize overall performance level"""
-        advanced_acc = difficulty_breakdown['advanced']['accuracy']
-        intermediate_acc = difficulty_breakdown['intermediate']['accuracy']
-
-        if skill_strength >= self.settings.ADVANCED_THRESHOLD and advanced_acc >= 60:
-            return "strong_advanced"
-        elif skill_strength >= self.settings.ADVANCED_THRESHOLD:
-            return "weak_advanced"
-        elif skill_strength >= self.settings.INTERMEDIATE_THRESHOLD and intermediate_acc >= 60:
-            return "strong_intermediate"
-        elif skill_strength >= self.settings.INTERMEDIATE_THRESHOLD:
-            return "weak_intermediate"
-        elif skill_strength >= self.settings.BEGINNER_THRESHOLD:
-            return "strong_beginner"
-        else:
+    def _categorize_performance(self, difficulty_breakdown: Dict) -> str:
+        """The easiest level that still needs work, else the hardest one passed."""
+        asked = self._levels_asked(difficulty_breakdown)
+        if not asked:
             return "weak_beginner"
+
+        def missed(level):
+            return difficulty_breakdown[level]['attempted'] - difficulty_breakdown[level]['correct']
+
+        passed = [level for level in asked if difficulty_breakdown[level]['accuracy'] >= SECURE_ACCURACY]
+        for level in asked:
+            if level not in passed and missed(level) >= MISSES_THAT_SHOW_A_GAP:
+                return f"weak_{level}"
+        return f"strong_{passed[-1]}" if passed else f"weak_{asked[0]}"
 
     def _generate_llm_recommendations(
         self,
         skill_name: str,
         performance_category: str,
         weak_areas: List[str],
-        career_path: str
+        career_path: str,
+        missed_questions: Optional[List[str]] = None
     ) -> List[str]:
         """Generate recommendations using the LLM, falling back if it will not."""
+        missed = "\n".join(f"- {question}" for question in missed_questions or [])
+        missed_section = f"\nQuestions they answered wrongly:\n{missed}\n" if missed else ""
         prompt = f"""You are an expert learning advisor for {career_path} developers.
 
 Skill: {skill_name}
 Performance Level: {performance_category.replace("_", " ")}
 Weak Areas: {", ".join(weak_areas) if weak_areas else "None identified"}
-
-Provide 4 specific, actionable learning recommendations to improve this skill.
-Keep each recommendation to one or two sentences. Reply with a numbered list and nothing else."""
+{missed_section}
+Provide 4 specific, actionable learning recommendations to improve this skill, speaking to the learner as "you". Where questions are listed, address the ideas behind them.
+Keep each recommendation to one or two sentences. Reply with a plain numbered list and nothing else: no headings, no Markdown."""
 
         try:
-            response = self.llm.chat_completion(
-                messages=[{"role": "user", "content": prompt}],
-                model=self.settings.LLM_MODEL,
-                max_tokens=400,
-                temperature=self.settings.LLM_TEMPERATURE,
-            )
-            text = (response.choices[0].message.content or "").strip()
+            text = self._ask(prompt)
 
             # Chat models answer with a numbered or bulleted list. The old
             # parser split on newlines and kept the markers, so a stored
             # recommendation began "1. " or "- ".
             recommendations = []
             for line in text.splitlines():
-                line = re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", line).strip()
+                line = re.sub(r"^\s*(?:\d+[.)]|[-*•])\s+", "", line)
+                line = re.sub(r"\*\*|`", "", line).strip()
                 if not line or line.lower().startswith("recommendation"):
                     continue
                 recommendations.append(line)
@@ -378,7 +383,7 @@ Keep each recommendation to one or two sentences. Reply with a numbered list and
 
     def _suggest_next_steps(
         self,
-        skill_strength: float,
+        performance_category: str,
         weak_areas: List[str],
         career_path: str,
         skill_name: str
@@ -386,11 +391,11 @@ Keep each recommendation to one or two sentences. Reply with a numbered list and
         """Suggest concrete next steps based on analysis"""
         next_steps = []
 
-        # Based on skill strength
-        if skill_strength < 50:
+        # Based on the level reached
+        if performance_category == "weak_beginner":
             next_steps.append(f"Complete beginner-level {skill_name} tutorials")
             next_steps.append("Practice 30 minutes daily with simple exercises")
-        elif skill_strength < 70:
+        elif performance_category != "strong_advanced":
             next_steps.append(f"Build 2-3 intermediate {skill_name} projects")
             next_steps.append("Study best practices and design patterns")
         else:
@@ -452,22 +457,7 @@ Keep each recommendation to one or two sentences. Reply with a numbered list and
 
     def _calculate_progression_readiness(self, difficulty_breakdown: Dict) -> float:
         """Calculate readiness to progress to next level"""
-        beginner_acc = difficulty_breakdown['beginner']['accuracy']
-        intermediate_acc = difficulty_breakdown['intermediate']['accuracy']
-        advanced_acc = difficulty_breakdown['advanced']['accuracy']
-
-        if advanced_acc >= 70:
-            readiness = 100.0
-        elif intermediate_acc >= 70 and advanced_acc >= 40:
-            readiness = 80.0
-        elif beginner_acc >= 70 and intermediate_acc >= 40:
-            readiness = 60.0
-        elif beginner_acc >= 60:
-            readiness = 40.0
-        else:
-            readiness = 20.0
-
-        return readiness
+        return READINESS[self._categorize_performance(difficulty_breakdown)]
 
     def _build_analysis_response(
         self,
@@ -499,7 +489,6 @@ Keep each recommendation to one or two sentences. Reply with a numbered list and
                 performance_insights.get("progressionReadiness", 0.0)
             ),
             estimated_time_to_next_level=self._estimate_time_to_next_level(
-                analysis_result.get("skillStrength", 0.0),
                 performance_insights.get("progressionReadiness", 0.0)
             )
         )
@@ -548,17 +537,13 @@ Keep each recommendation to one or two sentences. Reply with a numbered list and
         else:
             return "Focus on current level mastery"
 
-    def _estimate_time_to_next_level(
-        self,
-        skill_strength: float,
-        progression_readiness: float
-    ) -> str:
+    def _estimate_time_to_next_level(self, progression_readiness: float) -> str:
         """Estimate time needed to reach next level"""
-        if skill_strength >= 85:
+        if progression_readiness >= 100:
             return "Expert level - focus on mastery"
-        elif skill_strength >= 70 and progression_readiness >= 60:
+        elif progression_readiness >= 60:
             return "2-4 weeks with consistent practice"
-        elif skill_strength >= 50:
+        elif progression_readiness >= 40:
             return "1-2 months with regular practice"
         else:
             return "2-3 months of dedicated learning"

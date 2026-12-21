@@ -62,7 +62,8 @@ class AIService {
                 difficultyBreakdown,
                 answers,
                 careerPath,
-                userLevel
+                userLevel,
+                missedQuestions = []
             } = assessmentData;
 
             console.log(`🤖 Requesting AI assessment for: ${skillName}`);
@@ -75,7 +76,8 @@ class AIService {
                 difficulty_breakdown: difficultyBreakdown,
                 answers: answers,
                 career_path: careerPath || 'MERN',
-                user_level: userLevel || 'Intermediate'
+                user_level: userLevel || 'Intermediate',
+                missed_questions: missedQuestions
             };
 
             const response = await axios.post(

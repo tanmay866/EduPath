@@ -39,6 +39,7 @@ class SkillAssessmentRequest(BaseModel):
     answers: List[Answer]
     career_path: str = Field(..., description="Target career path")
     user_level: Optional[str] = Field(None, pattern="^(Beginner|Intermediate|Advanced)$")
+    missed_questions: List[str] = Field(default_factory=list, max_length=10, description="Questions answered wrongly")
 
     @validator('answers')
     def validate_answers(cls, v):

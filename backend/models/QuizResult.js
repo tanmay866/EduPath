@@ -130,6 +130,9 @@ const quizResultSchema = new mongoose.Schema(
     },
     // Detailed answers (for review)
     answers: [answerDetailSchema],
+    // What to study next, written once when the quiz is submitted. Empty on
+    // results from before it was kept, and when the service did not answer.
+    studyAdvice: [String],
     // Performance metrics
     metrics: {
       accuracy: {

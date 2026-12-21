@@ -131,6 +131,7 @@ const toSessionQuestion = (q, fallbackDifficulty) => ({
     : fallbackDifficulty,
 });
 import Roadmap from '../models/Roadmap.js';
+import { missedQuestions, toStudyAdvice } from '../utils/studyAdvice.js';
 
 
 
@@ -296,6 +297,7 @@ export const getQuizResult = async (req, res) => {
         timeTaken: result.timeTaken,
         performance: getPerformanceLevel(result.percentage),
         detailedAnswers: result.answers,
+        studyAdvice: result.studyAdvice,
         completedAt: result.createdAt,
         impact: scoreImpact(result.topicId?.name, result.percentage),
         confidence: scoreConfidence(result.correctAnswers, result.totalQuestions),
@@ -878,12 +880,19 @@ export const submitQuiz = async (req, res) => {
           difficulty: session.difficultySelected.charAt(0).toUpperCase() + session.difficultySelected.slice(1)
         })),
         careerPath: careerPathFor(learner?.target_role),
-        userLevel: session.experienceLevelSelected.charAt(0).toUpperCase() + session.experienceLevelSelected.slice(1)
+        userLevel: session.experienceLevelSelected.charAt(0).toUpperCase() + session.experienceLevelSelected.slice(1),
+        missedQuestions: missedQuestions(detailedResults)
       };
 
       const aiResponse = await aiService.assessSkill(assessmentData);
       if (aiResponse.success) {
         aiAnalysis = aiResponse.analysis;
+        // Kept with the result: the results page loads it from there, so an
+        // answer that was only returned here was never seen by anyone.
+        await QuizResult.updateOne(
+          { _id: quizResult._id },
+          { $set: { studyAdvice: toStudyAdvice(aiAnalysis) } }
+        );
         console.log('✅ AI assessment completed');
       } else {
         console.log('⚠️  AI assessment failed, using fallback');

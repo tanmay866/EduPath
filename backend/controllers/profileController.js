@@ -353,20 +353,12 @@ export const uploadProfilePicture = async (req, res) => {
       });
     }
 
-    // Delete old profile picture from Cloudinary using consistent naming
-    const publicId = `edupath/profile-pictures/${user._id}`;
-    try {
-      await cloudinary.uploader.destroy(publicId);
-    } catch (error) {
-      // Ignore error if file doesn't exist
-      console.log('No previous avatar to delete or deletion failed');
-    }
-
-    // Upload new picture to Cloudinary with consistent public_id (overwrites if exists)
+    // Overwrite in place so a failed edit leaves the current photo intact.
     const uploadResult = await cloudinary.uploader.upload(imageData, {
       folder: 'edupath/profile-pictures',
       public_id: user._id.toString(), // Use userId as filename for consistency
-      overwrite: true, // Overwrite existing file
+      overwrite: true,
+      invalidate: true,
       resource_type: 'image',
       transformation: [
         { width: 300, height: 300, crop: 'fill', gravity: 'face' },
@@ -409,7 +401,8 @@ export const deleteProfilePicture = async (req, res) => {
     // Delete from Cloudinary using consistent naming
     const publicId = `edupath/profile-pictures/${user._id}`;
     try {
-      await cloudinary.uploader.destroy(publicId);
+      const { result } = await cloudinary.uploader.destroy(publicId, { invalidate: true });
+      if (!['ok', 'not found'].includes(result)) throw new Error('Photo deletion failed');
     } catch (error) {
       console.error('Error deleting avatar from Cloudinary:', error);
       return res.status(500).json({

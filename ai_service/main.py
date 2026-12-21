@@ -442,7 +442,8 @@ if SKILL_ASSESSMENT_ENABLED:
                 answers=answers,
                 career_path=request.career_path,
                 user_level=request.user_level or "Intermediate",
-                user_id=getattr(request, 'user_id', None)
+                user_id=getattr(request, 'user_id', None),
+                missed_questions=request.missed_questions
             )
 
             processing_time = time.time() - start_time
