@@ -16,6 +16,7 @@ import cloudinary from '../config/cloudinaryConfig.js';
 import { asyncHandler } from '../middlewares/errorMiddleware.js';
 import { AppError } from '../middlewares/errorMiddleware.js';
 import { generateToken, generateResetToken, hashResetToken, createTokenResponse, generateOtp, hashOtp } from '../utils/tokenUtils.js';
+import { findUserByEmail } from '../utils/emailLookup.js';
 import generateUserId, { isDuplicateLoginIdError } from '../utils/generateUserId.js';
 import { sendWelcomeEmail, sendVerificationEmail, sendPasswordResetEmail, sendPasswordChangeEmail, sendAccountDeletedEmail } from '../utils/sendEmail.js';
 
@@ -51,7 +52,7 @@ export const signup = asyncHandler(async (req, res, next) => {
     // (scripts/createAdmin.js), never claimed by the account being created.
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await findUserByEmail(User, email);
     if (existingUser) {
         return next(new AppError('User with this email already exists', 400));
     }
@@ -185,8 +186,7 @@ export const deleteAccount = asyncHandler(async (req, res, next) => {
 export const verifyOtp = asyncHandler(async (req, res, next) => {
     const { email, otp } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() })
-        .select('+emailVerificationToken +emailVerificationExpires');
+    const user = await findUserByEmail(User, email, '+emailVerificationToken +emailVerificationExpires');
 
     if (!user) {
         return next(new AppError('Invalid or expired verification code', 400));
@@ -248,7 +248,7 @@ export const verifyOtp = asyncHandler(async (req, res, next) => {
  */
 export const resendOtp = asyncHandler(async (req, res) => {
     const { email } = req.body;
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await findUserByEmail(User, email);
 
     // Always answer the same way. A different response for unknown addresses
     // would turn this into a way to test which emails have accounts.
@@ -279,16 +279,9 @@ export const resendOtp = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res, next) => {
     const { email, loginId, password } = req.body;
 
-    // Build query based on provided credentials
-    let query = {};
-    if (loginId) {
-        query.loginId = loginId.toUpperCase();
-    } else if (email) {
-        query.email = email.toLowerCase();
-    }
-
-    // Find user and include password field
-    const user = await User.findOne(query).select('+password');
+    const user = loginId
+        ? await User.findOne({ loginId: loginId.toUpperCase() }).select('+password')
+        : await findUserByEmail(User, email, '+password');
 
     if (!user) {
         return next(new AppError('Invalid credentials', 401));
@@ -409,7 +402,7 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
     const { email } = req.body;
 
     // Find user by email
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await findUserByEmail(User, email);
 
     if (!user) {
         return next(new AppError('No user found with this email address', 404));

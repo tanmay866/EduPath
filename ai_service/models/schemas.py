@@ -22,7 +22,7 @@ class DifficultyBreakdown(BaseModel):
 class Answer(BaseModel):
     """Individual answer submission"""
     questionId: str
-    selectedOption: int = Field(ge=0, le=3)
+    selectedOption: int = Field(ge=-1, le=3, description="-1 when the question was left blank")
     correctOption: int = Field(ge=0, le=3)
     isCorrect: bool
     weight: int = Field(ge=1, le=3)

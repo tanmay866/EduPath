@@ -1,4 +1,4 @@
-import { verifyToken } from '../utils/tokenUtils.js';
+import { verifyToken, predatesPasswordChange } from '../utils/tokenUtils.js';
 import User from '../models/userModel.js';
 
 /**
@@ -45,6 +45,13 @@ export const protect = async (req, res, next) => {
       });
     }
 
+    if (predatesPasswordChange(decoded, user.passwordChangedAt)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Your password was changed. Please login again.',
+      });
+    }
+
     // Attach user to request object
     req.user = user;
     next();
@@ -82,7 +89,7 @@ export const optionalAuth = async (req, res, next) => {
     if (token) {
       const decoded = verifyToken(token);
       const user = await User.findById(decoded.id).select('-password');
-      if (user && user.isActive) {
+      if (user && user.isActive && !predatesPasswordChange(decoded, user.passwordChangedAt)) {
         req.user = user;
       }
     }

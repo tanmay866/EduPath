@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Roadmap from '../models/Roadmap.js';
 import SkillGap from '../models/SkillGap.js';
 import QuizSession from '../models/QuizSession.js';
@@ -40,6 +41,21 @@ export const OWNED_BY_USER = {
 };
 
 /**
+ * What the Python service stores about a learner.
+ *
+ * It writes these itself, to its own database on the same cluster, so there is
+ * no model for them here. AI_DATABASE_NAME has to match that service's
+ * DATABASE_NAME; both default to "edupath". The id is stored as text.
+ */
+const purgeAiRecords = async (userId) => {
+    const database = mongoose.connection.getClient().db(process.env.AI_DATABASE_NAME || 'edupath');
+    const { deletedCount } = await database
+        .collection('agent_assessments')
+        .deleteMany({ user_id: String(userId) });
+    return deletedCount;
+};
+
+/**
  * Removes everything belonging to a user, and reports what went.
  *
  * The schemas disagree on the field name — some carry userId, others user_id
@@ -48,6 +64,11 @@ export const OWNED_BY_USER = {
 export const purgeUserData = async (userId) => {
     const ownedBy = { $or: [{ userId }, { user_id: userId }] };
     const removed = {};
+
+    // First, because it is the one that can be refused: failing here leaves
+    // the account whole and the deletion safe to retry.
+    const aiAssessments = await purgeAiRecords(userId);
+    if (aiAssessments) removed.aiAssessments = aiAssessments;
 
     for (const [name, Model] of Object.entries(OWNED_BY_USER)) {
         const { deletedCount } = await Model.deleteMany(ownedBy);

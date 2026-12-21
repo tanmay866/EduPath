@@ -273,6 +273,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // Sessions issued before this are refused — see middlewares/authMiddleware.js
+    passwordChangedAt: {
+      type: Date,
+    },
     // Password reset
     resetPasswordToken: {
       type: String,
@@ -345,6 +349,10 @@ userSchema.pre('save', async function () {
 
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date();
+  }
 });
 
 // Method to compare password
@@ -360,6 +368,7 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.methods.toJSON = function () {
   const user = this.toObject();
   delete user.password;
+  delete user.passwordChangedAt;
   delete user.resetPasswordToken;
   delete user.resetPasswordExpire;
   delete user.resetPasswordExpires;

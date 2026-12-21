@@ -122,8 +122,9 @@ development and wrong in production, so set it there.
 | `FRONTEND_URL` | The one origin CORS accepts, besides localhost |
 | `JWT_EXPIRE` | Token lifetime, defaults to `7d` |
 | `AI_SERVICE_URL` | Analysis service base URL. Also enables the keep-warm ping |
-| `GROQ_API_KEY` | Resume parsing (llama-3.3-70b) |
-| `HF_TOKEN` | Question generation and interview scoring |
+| `GROQ_API_KEY` | Question generation, interview scoring and resume parsing |
+| `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | Optional model overrides, for when Groq retires one |
+| `AI_DATABASE_NAME` | The analysis service's database, defaults to `edupath`. Must match its `DATABASE_NAME` |
 | `QUIZ_API_KEY` | CS fundamentals questions from QuizAPI |
 | `BREVO_API_KEY` | Transactional email over HTTPS. Preferred |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | SMTP fallback when Brevo is not configured |

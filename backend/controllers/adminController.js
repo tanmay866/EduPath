@@ -359,7 +359,7 @@ export const deleteUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'You cannot delete your own account here' });
     }
 
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await User.findById(req.params.id).select('_id');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -369,6 +369,9 @@ export const deleteUser = async (req, res) => {
     // rest orphaned — including the portfolio, which went on resolving
     // publicly for someone who no longer existed.
     const removed = await purgeUserData(user._id);
+
+    // Last, so a purge that fails leaves the account here to try again.
+    await User.deleteOne({ _id: user._id });
 
     return res.status(200).json({ success: true, message: 'User deleted', removed });
   } catch (error) {

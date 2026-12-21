@@ -51,11 +51,11 @@ const sendEmail = async (options) => {
  */
 export const sendWelcomeEmail = async (user) => {
   const html = layout({
-    preheader: `Your EduPath account is ready, ${user.firstName}.`,
+    preheader: `Your EduPath account is ready, ${escapeHtml(user.firstName)}.`,
     eyebrow: 'Welcome',
     content: [
       heading('Your account is ready'),
-      paragraph(`Hi ${user.firstName}, your email is verified and your EduPath account is active.`),
+      paragraph(`Hi ${escapeHtml(user.firstName)}, your email is verified and your EduPath account is active.`),
       detailRows([
         { label: 'Login ID', value: user.loginId },
         { label: 'Email', value: user.email },
@@ -76,6 +76,9 @@ export const sendWelcomeEmail = async (user) => {
 /**
  * Send the 6-digit email verification code.
  *
+ * No name in this one or the password reset: the address is not proven yet, so
+ * a name typed at signup would be a message to whoever really owns it.
+ *
  * @param {Object} user - User object
  * @param {string} otp - the plain 6-digit code (only the hash is stored)
  * @param {number} expiryMinutes - how long the code stays valid
@@ -87,7 +90,7 @@ export const sendVerificationEmail = async (user, otp, expiryMinutes = 10) => {
     eyebrow: 'Verify your email',
     content: [
       heading('Verify your email address'),
-      paragraph(`Hi ${user.firstName}, enter this code in EduPath to finish setting up your account.`),
+      paragraph(`Hi, enter this code in EduPath to finish setting up your account.`),
       codeBlock(otp),
       subtle(`This code expires in ${expiryMinutes} minutes.`),
       notice('If you did not create an EduPath account, you can ignore this email. The account cannot be used until this code is entered.'),
@@ -116,7 +119,7 @@ export const sendPasswordResetEmail = async (user, resetToken) => {
     eyebrow: 'Password reset',
     content: [
       heading('Reset your password'),
-      paragraph(`Hi ${user.firstName}, we received a request to reset the password for your EduPath account.`),
+      paragraph(`Hi, we received a request to reset the password for your EduPath account.`),
       button('Reset password', resetUrl),
       subtle('This link expires in 10 minutes and can only be used once.'),
       linkFallback(resetUrl),
@@ -144,7 +147,7 @@ export const sendPasswordChangeEmail = async (user) => {
     content: [
       heading('Your password was changed'),
       `              <p style="margin:0 0 18px 0;">${badge('Changed', 'green')}</p>`,
-      paragraph(`Hi ${user.firstName}, the password for your EduPath account was changed successfully.`),
+      paragraph(`Hi ${escapeHtml(user.firstName)}, the password for your EduPath account was changed successfully.`),
       subtle(`Changed on ${new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}.`),
       notice('If this was not you, reset your password immediately and contact us. Someone else may have access to your account.'),
       button('Go to EduPath', `${process.env.FRONTEND_URL}/signin`),
@@ -181,6 +184,7 @@ export const sendAccountDeletedEmail = async (user, removed = {}) => {
     portfolios: 'Portfolios',
     resumes: 'Uploaded resumes',
     generatedResumes: 'Generated resumes',
+    aiAssessments: 'AI skill analyses',
   };
 
   const rows = Object.entries(removed)
@@ -190,7 +194,7 @@ export const sendAccountDeletedEmail = async (user, removed = {}) => {
   const content = [
     heading('Your account has been deleted'),
     `              <p style="margin:0 0 18px 0;">${badge('Deleted', 'clay')}</p>`,
-    paragraph(`Hi ${user.firstName}, your EduPath account has been permanently deleted, along with everything stored in it. Nothing is kept, and this cannot be undone.`),
+    paragraph(`Hi ${escapeHtml(user.firstName)}, your EduPath account has been permanently deleted, along with everything stored in it. Nothing is kept, and this cannot be undone.`),
   ];
 
   if (rows.length) {
