@@ -56,7 +56,7 @@ React + Vite   →    Express + MongoDB   →    FastAPI
 ```
 
 The backend owns all persistence and authentication. The Python service is
-stateless and does the work that wants Python: resume OCR and parsing, skill
+stateless and does the work that wants Python: study advice, skill
 matching, roadmap generation, and job-description analysis. The frontend never
 talks to it directly.
 
@@ -80,9 +80,6 @@ Linux, see [the differences](#macos-and-linux).
 - [Node.js](https://nodejs.org) 22 or newer
 - [Python 3.11](https://www.python.org/downloads/release/python-3119/) (tick
   "Add python.exe to PATH" in the installer)
-- [Poppler for Windows](https://github.com/oschwartz10612/poppler-windows/releases),
-  needed to read scanned PDF resumes. Unzip it and add its `Library\bin` folder
-  to PATH.
 
 Open a new Command Prompt afterwards so it sees the new PATH.
 
@@ -151,7 +148,6 @@ cd EduPath\ai_service
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 copy .env.example .env
 notepad .env
 ```
@@ -162,10 +158,7 @@ Set `MONGODB_URI` to the same connection string as the backend, save, then:
 python main.py
 ```
 
-It runs on `localhost:8000`, with API docs at `/docs`. The install and the first
-resume upload download a few GB of models. If `torch` fails to load with a DLL
-error, install the
-[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+It runs on `localhost:8000`, with API docs at `/docs`.
 
 ### 6. Frontend (window 3)
 
@@ -199,14 +192,20 @@ matching, run `pip install -r ..\backend\requirements.txt` in window 2 (with
 the virtual environment active) and set `PYTHON_PATH` in `backend\.env` to the
 full path of `ai_service\.venv\Scripts\python.exe`.
 
+The analysis service can also read scanned resumes on your own machine through
+`POST /ai/parse-resume`. The app does not use it. It needs a few GB of models:
+run `pip install -r requirements-ocr.txt` in window 2 and install
+[Poppler](https://github.com/oschwartz10612/poppler-windows/releases) (`brew
+install poppler` on macOS, `poppler-utils` on Debian and Ubuntu). If `torch`
+fails to load with a DLL error on Windows, install the
+[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
 ### macOS and Linux
 
 - Use `cp` instead of `copy`, and `/` in paths.
 - Create the environment with `python3.11 -m venv .venv` and activate it with
   `source .venv/bin/activate`.
 - Set `PYTHON_PATH=python3`.
-- Install Poppler with `brew install poppler` or your package manager
-  (`poppler-utils` on Debian and Ubuntu).
 - On Linux, `seedCurriculumTopics.js` fails because it imports
   `models/Category.js` and the file is named `category.js`.
 
@@ -242,7 +241,7 @@ and `AI_SERVICE_PORT`, plus the LLM and cache tuning in `config/settings.py`.
 cd backend    && npm test              # 151 tests, node:test
 cd frontend   && npm test              # 58 tests, vitest
 cd frontend   && npm run lint
-cd ai_service && python -m pytest      # 42 tests
+cd ai_service && pip install -r requirements-dev.txt && python -m pytest
 ```
 
 The backend suite covers the parts where a silent wrong answer is worse than a

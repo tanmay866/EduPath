@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
+import { createCorsOptions } from './config/corsConfig.js';
 import { verifyEmailConfig } from './config/mailConfig.js';
 
 // Import all routes
@@ -41,25 +42,6 @@ const app = express();
 // like it came from the same client and the limits apply to everyone at once.
 app.set('trust proxy', 1);
 
-const configuredFrontendOrigin = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
-const isDevelopment = process.env.NODE_ENV !== 'production';
-
-const isAllowedOrigin = (origin) => {
-  if (!origin) {
-    return true;
-  }
-
-  if (origin.replace(/\/+$/, '') === configuredFrontendOrigin) {
-    return true;
-  }
-
-  if (isDevelopment) {
-    return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2}):\d+$/.test(origin);
-  }
-
-  return false;
-};
-
 // Connect to MongoDB
 connectDB();
 
@@ -68,26 +50,12 @@ verifyEmailConfig();
 
 // CORS configuration
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (isAllowedOrigin(origin)) {
-        return callback(null, true);
-      }
-
-      // Marked so the error handler can answer 403 rather than 500. A
-      // request from an origin this API does not serve is a policy decision,
-      // not a fault on this side — reporting it as a server error puts it in
-      // the logs beside genuine crashes and tells the caller the wrong thing
-      // about who has the problem.
-      const blocked = new Error(`CORS blocked origin: ${origin}`);
-      blocked.statusCode = 403;
-      blocked.isOperational = true;
-      return callback(blocked);
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
+  cors(
+    createCorsOptions({
+      frontendUrl: process.env.FRONTEND_URL,
+      isDevelopment: process.env.NODE_ENV !== 'production',
+    })
+  )
 );
 
 // Security headers. This service only ever returns JSON, so CSP protects nothing

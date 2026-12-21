@@ -1,67 +1,25 @@
-# ============================================
-# EduPath AI Service - Required Dependencies
-# ============================================
+# EduPath AI Service — what the running service needs, and nothing else.
+#
+# Keep it small: this decides how large the built service is. With the resume
+# parser's packages in it (torch among them) it was over 1 GB, and waking from
+# sleep spent about two minutes before any of our code ran, for an endpoint the
+# app does not call. Those packages are in requirements-ocr.txt.
 
-# Core Framework
+# Core framework
 fastapi==0.115.0
 uvicorn[standard]==0.32.0
-# pydantic 2.10.x cannot build a schema for spaCy 3.8's config models
-# (PydanticSchemaGenerationError on `Exception`); 2.11+ fixes it.
 pydantic>=2.11,<3
 pydantic-settings==2.6.0
 python-multipart==0.0.12
+python-dotenv==1.0.0
 
-# AI & ML — the inference client is called directly.
-#
-# langchain, langchain-community and langchain-huggingface used to be here for
-# a prompt template and a one-step chain in skill_assessment_service. That
-# wrapper was version-locked to huggingface-hub: langchain-huggingface 0.1.x
-# calls InferenceClient.post, removed in hub 0.30, and the hub is pinned >=0.30
-# below for Python 3.13. The two could not both be satisfied, so the LLM was
-# dead and every assessment fell back to templates. Calling the hub directly
-# removed the conflict and the whole dependency tree with it.
-# 0.23.0 predates Python 3.13 support and can cause ResolutionImpossible.
+# Study advice. The HuggingFace client speaks the protocol Groq uses.
 huggingface-hub>=0.30.0,<1.0.0
-# Python 3.13 compatibility: avoid old tokenizers (<0.20) that trigger Rust source builds.
-transformers>=4.52.0,<4.58.0
-
-# Database - MongoDB with async support
-motor==3.6.0
-pymongo==4.9.1
-beanie==1.27.0
-
-# Resume Parsing - Surya OCR Engine (97.7% accuracy)
-surya-ocr==0.4.14
-PyMuPDF>=1.24.13
-pdf2image==1.17.0
-Pillow>=10.2.0
-python-docx==1.1.0
-
-# NLP & Text Processing
-spacy>=3.7.2
-# Installed separately (the `spacy download` CLI is broken by weasel/pydantic):
-#   pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
-datefinder==0.7.3
-
-# Data Processing
 # NumPy 1.26.x has no wheels for Python 3.13; use a 2.x line there to avoid source builds.
 numpy==1.26.4; python_version < "3.13"
 numpy>=2.1.0,<2.3.0; python_version >= "3.13"
-pandas==2.2.3
 
-# HTTP & Async
-httpx==0.28.1
-# aiohttp 3.9.5 has no Python 3.13 wheel (requires C++ build tools to compile).
-# Use >=3.10.0 which ships pre-built cp313 wheels on PyPI.
-aiohttp>=3.10.0,<4.0.0
-
-# Configuration
-python-dotenv==1.0.0
-
-# Utilities
-python-dateutil==2.8.2
-regex>=2024.9.11
-
-# Development & Testing
-pytest==8.3.3
-pytest-asyncio==0.24.0
+# Database
+motor==3.6.0
+pymongo==4.9.1
+beanie==1.27.0

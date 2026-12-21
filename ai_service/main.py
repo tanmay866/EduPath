@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import time
+from importlib.util import find_spec
 from pathlib import Path
 from difflib import SequenceMatcher
 from typing import Optional, List
@@ -40,6 +41,10 @@ except ImportError as e:
     print(f"Warning: Skill Assessment modules not found. Feature disabled. {e}")
     print(f"Error details: {e}")
     SKILL_ASSESSMENT_ENABLED = False
+
+# The parser's packages are in requirements-ocr.txt and are left out of the
+# deployed service. See the note at the top of requirements.txt.
+RESUME_PARSING_ENABLED = all(find_spec(name) for name in ("surya", "spacy", "fitz"))
 
 app = FastAPI(
     title="EduPath AI Service",
@@ -181,7 +186,7 @@ async def root():
         "version": "2.0.0",
         "status": "running",
         "modules": {
-            "resume_parsing": True,
+            "resume_parsing": RESUME_PARSING_ENABLED,
             "skill_assessment": SKILL_ASSESSMENT_ENABLED
         },
         "endpoints": {
@@ -204,7 +209,7 @@ async def health_check():
         "version": "2.0.0",
         "timestamp": datetime.utcnow().isoformat(),
         "features": {
-            "resume_parsing": True,
+            "resume_parsing": RESUME_PARSING_ENABLED,
             "skill_assessment": SKILL_ASSESSMENT_ENABLED
         }
     }
@@ -222,6 +227,9 @@ async def parse_resume(file: UploadFile = File(...)):
     Accepts: PDF, DOCX, JPG, PNG, TIFF (max 10MB)
     Returns: Structured resume data with skills, experience, education
     """
+
+    if not RESUME_PARSING_ENABLED:
+        raise HTTPException(status_code=503, detail="Resume parsing is not installed on this server")
 
     # ✅ LAZY IMPORT — loads surya-ocr/torch only when this endpoint is called
     try:

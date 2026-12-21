@@ -1,0 +1,23 @@
+# Optional: POST /ai/parse-resume, which reads scanned resumes on this machine.
+# A few GB, and more memory than a small server has. The app reads resumes
+# through Groq instead, so it works without this.
+#
+#   pip install -r requirements-ocr.txt
+#
+# Scanned PDFs also need Poppler installed on the system.
+-r requirements.txt
+
+surya-ocr==0.4.14
+# Python 3.13 compatibility: avoid old tokenizers (<0.20) that trigger Rust source builds.
+transformers>=4.52.0,<4.58.0
+PyMuPDF>=1.24.13
+pdf2image==1.17.0
+Pillow>=10.2.0
+python-docx==1.1.0
+
+# pydantic 2.10.x cannot build a schema for spaCy 3.8's config models
+# (PydanticSchemaGenerationError on `Exception`); requirements.txt asks for 2.11+.
+spacy>=3.7.2
+# By address, because the `spacy download` command is broken by weasel/pydantic.
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+datefinder==0.7.3
