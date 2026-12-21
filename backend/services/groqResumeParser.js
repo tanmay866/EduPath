@@ -1,9 +1,10 @@
 /**
- * Resume Parser using Groq API (llama-3.3-70b-versatile)
+ * Resume Parser using Groq API
  * Extracts structured JSON from raw resume text
  */
 
 import Groq from 'groq-sdk';
+import { groqConfig, groqOptions } from '../config/groqConfig.js';
 
 const RESUME_SCHEMA = {
   personal_info: {
@@ -68,7 +69,8 @@ Resume Text:
 ${resumeText}`;
 
   const response = await client.chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
+    model: groqConfig.model,
+    ...groqOptions(groqConfig.model),
     messages: [
       {
         role: 'system',

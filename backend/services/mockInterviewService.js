@@ -1,4 +1,5 @@
 import Groq from 'groq-sdk';
+import { groqConfig, groqOptions } from '../config/groqConfig.js';
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
@@ -38,7 +39,8 @@ Return ONLY the question text, nothing else.
 
   try {
     const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: groqConfig.model,
+      ...groqOptions(groqConfig.model),
       messages: [
         {
           role: 'system',
@@ -50,7 +52,7 @@ Return ONLY the question text, nothing else.
         }
       ],
       temperature: 0.8,
-      max_tokens: 500
+      max_tokens: 1200
     });
 
     return response.choices[0].message.content.trim();
@@ -97,7 +99,8 @@ Provide your evaluation in the following JSON format ONLY (no additional text):
 
   try {
     const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: groqConfig.model,
+      ...groqOptions(groqConfig.model),
       messages: [
         {
           role: 'system',
@@ -109,7 +112,7 @@ Provide your evaluation in the following JSON format ONLY (no additional text):
         }
       ],
       temperature: 0.5,
-      max_tokens: 500,
+      max_tokens: 1200,
       // Groq's JSON mode, same as groqResumeParser.js — constrains the
       // model to emit valid JSON at the API level instead of trusting the
       // prompt's "respond with valid JSON only" instruction on its own.
@@ -177,7 +180,8 @@ Provide a comprehensive interview summary in the following JSON format ONLY:
 
   try {
     const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: groqConfig.model,
+      ...groqOptions(groqConfig.model),
       messages: [
         {
           role: 'system',
@@ -189,7 +193,7 @@ Provide a comprehensive interview summary in the following JSON format ONLY:
         }
       ],
       temperature: 0.5,
-      max_tokens: 800,
+      max_tokens: 1500,
       response_format: { type: 'json_object' }
     });
 

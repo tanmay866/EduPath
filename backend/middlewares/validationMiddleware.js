@@ -250,9 +250,13 @@ export const submitQuizValidation = [
     .isArray({ min: 1 })
     .withMessage('Answers must be a non-empty array'),
   
+  // null is a question left blank. Refusing it meant a quiz with any gap
+  // could not be handed in, including when the clock ran out.
   body('answers.*')
+    .optional({ values: 'null' })
     .isInt({ min: 0, max: 3 })
-    .withMessage('Each answer must be a number between 0 and 3'),
+    .withMessage('Each answer must be a number between 0 and 3')
+    .toInt(),
 
   handleValidationErrors, // Added handler
 ];

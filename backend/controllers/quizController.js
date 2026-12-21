@@ -4,7 +4,8 @@ import QuizResult from '../models/QuizResult.js';
 import Topic from '../models/Topic.js';
 import SkillGap from '../models/SkillGap.js';
 import User from '../models/userModel.js';
-import huggingFaceService from '../services/huggingFaceService.js';
+import quizGenerationService from '../services/quizGenerationService.js';
+import { markAnswers } from '../utils/markAnswers.js';
 import aiService from '../services/aiService.js';
 import Settings from '../models/Settings.js';
 import { skillsAssessedBy } from '../utils/skillTopicMap.js';
@@ -501,7 +502,7 @@ export const retryQuiz = async (req, res) => {
     // repeats matter most: retrying a topic and being handed the questions
     // just answered tests memory of the last attempt, not the skill.
     const wanted = Math.min(originalResult.totalQuestions, settings.maxQuestions);
-    const generated = await huggingFaceService.generateQuizQuestions({
+    const generated = await quizGenerationService.generateQuizQuestions({
       topic: topic.name,
       difficulty: originalResult.difficulty,
       experienceLevel: originalResult.experienceLevel,
@@ -574,7 +575,7 @@ export const retryQuiz = async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error retrying quiz:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       error: 'Failed to retry quiz',
       message: error.message,
@@ -675,9 +676,9 @@ export const startQuiz = async (req, res) => {
     console.log(`🔢 Questions: ${cappedCount}${cappedCount < requested ? ` (capped from ${requested})` : ''}`);
     console.log(`${'='.repeat(60)}\n`);
 
-    // Generate questions using Hugging Face AI. A few more are asked for than
+    // Generate questions. A few more are asked for than
     // will be used, so that dropping repeats does not shorten the quiz.
-    const generated = await huggingFaceService.generateQuizQuestions({
+    const generated = await quizGenerationService.generateQuizQuestions({
       topic: topic.name,
       difficulty,
       experienceLevel,
@@ -749,7 +750,7 @@ export const startQuiz = async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error starting quiz:', error);
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       error: 'Failed to start quiz',
       message: error.message,
     });
@@ -789,34 +790,11 @@ export const submitQuiz = async (req, res) => {
       return res.status(400).json({ error: 'Quiz already submitted' });
     }
 
-    // Calculate results
-    let correctAnswers = 0;
-    const incorrectAnswers = 0;
-    const detailedResults = [];
-
-    session.questions.forEach((question, index) => {
-      const userAnswer = answers[index];
-      const isCorrect = userAnswer !== undefined && userAnswer === question.correctAnswer;
-
-      if (isCorrect) correctAnswers++;
-
-      detailedResults.push({
-        questionIndex: index,
-        question: question.question,
-        selectedOptionIndex: userAnswer,
-        correctOptionIndex: question.correctAnswer,
-        userAnswer: userAnswer !== undefined ? question.options[userAnswer]?.text : 'Not answered',
-        correctAnswer: question.options[question.correctAnswer].text,
-        isCorrect,
-        marksAwarded: isCorrect ? 1 : 0,
-        timeSpent: 0, // Can be calculated if we track timing
-        explanation: question.explanation,
-        tags: question.tags,
-        // Sessions written before questions carried their own level fall back
-        // to the one the learner picked, which is what they all were then.
-        difficulty: question.difficulty || session.difficultySelected,
-      });
-    });
+    const { correctAnswers, detailedResults } = markAnswers(
+      session.questions,
+      answers,
+      session.difficultySelected
+    );
 
     const totalMarks = session.totalQuestions;
     const score = correctAnswers;

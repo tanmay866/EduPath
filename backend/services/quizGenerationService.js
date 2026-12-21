@@ -1,21 +1,22 @@
 import axios from 'axios';
-import { huggingFaceConfig } from '../config/huggingFaceConfig.js';
+import { groqConfig, groqOptions } from '../config/groqConfig.js';
 import { createQuizPrompt, validateQuestionStructure } from '../utils/promptTemplates.js';
 
-class HuggingFaceService {
-    constructor() {
-        this.apiKey = huggingFaceConfig.apiKey;
-        this.apiUrl = huggingFaceConfig.apiUrl;
-        this.model = huggingFaceConfig.model;
-        this.generationConfig = huggingFaceConfig.generationConfig;
+const MAX_ATTEMPTS = 3;
+const REQUEST_TIMEOUT_MS = 60000;
 
-        if (!this.apiKey) {
-            throw new Error('HF_TOKEN is not configured in environment variables');
-        }
-    }
+// Groq counts max_tokens against the per-minute limit whether or not it is
+// used, so asking for the ceiling every time would halve how many quizzes fit
+// in a minute. Sized to the quiz instead, with room for the model's thinking.
+const BASE_TOKENS = 1500;
+const TOKENS_PER_QUESTION = 220;
+const MAX_TOKENS = 7000;
 
+const isRateLimit = (error) => error?.response?.status === 429;
+
+class QuizGenerationService {
     /**
-     * Generate quiz questions using Hugging Face API
+     * Generate quiz questions
      * @param {Object} params - Quiz generation parameters
      * @param {string} params.topic - Topic name (e.g., "React", "Node.js")
      * @param {string} params.difficulty - beginner | intermediate | advanced
@@ -25,97 +26,94 @@ class HuggingFaceService {
      * @returns {Promise<Array>} Array of generated questions
      */
     async generateQuizQuestions({ topic, difficulty, experienceLevel, questionCount = 10, basePrompt = '' }) {
+        const prompt = createQuizPrompt({ topic, difficulty, experienceLevel, questionCount, basePrompt });
+        const maxTokens = Math.min(BASE_TOKENS + questionCount * TOKENS_PER_QUESTION, MAX_TOKENS);
+
         try {
-            console.log('🚀 Generating quiz questions with Hugging Face API...');
-            console.log(`📚 Topic: ${topic}`);
-            console.log(`📊 Difficulty: ${difficulty}`);
-            console.log(`👤 Experience: ${experienceLevel}`);
-            console.log(`🔢 Count: ${questionCount}`);
-
-            // Create the prompt
-            const prompt = createQuizPrompt({ topic, difficulty, experienceLevel, questionCount, basePrompt });
-
-            // Generate content with retry logic — validation runs inside this,
-            // so a bad set (e.g. two options marked correct) gets the same
-            // retry-with-backoff treatment as a parse or API failure instead
-            // of failing the whole request on the first attempt.
-            const questions = await this.generateWithRetry(prompt, 3);
-
-            console.log(`✅ Successfully generated ${questions.length} valid questions`);
+            // Validation runs inside the retry loop, so a bad set (e.g. two
+            // options marked correct) gets the same second chance as a parse
+            // or API failure instead of failing the whole request.
+            const questions = await this.generateWithRetry(prompt, maxTokens);
+            console.log(`✅ Generated ${questions.length} questions on ${topic}`);
             return questions;
-
         } catch (error) {
-            console.error('❌ Error generating quiz questions:', error);
+            console.error('❌ Error generating quiz questions:', error.message);
+
+            if (isRateLimit(error)) {
+                throw Object.assign(
+                    new Error('The quiz generator is busy right now. Please try again in a minute.'),
+                    { statusCode: 503 }
+                );
+            }
             throw new Error(`Failed to generate quiz questions: ${error.message}`);
         }
     }
 
-    /**
-     * Generate content with retry logic using Hugging Face API
-     */
-    async generateWithRetry(prompt, maxRetries = 3) {
+    /** One request to the model: returns a validated set or throws. */
+    async requestQuestions(model, prompt, maxTokens) {
+        const response = await axios.post(
+            groqConfig.chatUrl,
+            {
+                model,
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.7,
+                max_tokens: maxTokens,
+                response_format: { type: 'json_object' },
+                ...groqOptions(model),
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${groqConfig.apiKey}`,
+                    'Content-Type': 'application/json',
+                },
+                timeout: REQUEST_TIMEOUT_MS,
+            }
+        );
+
+        const content = response.data?.choices?.[0]?.message?.content;
+        if (!content) throw new Error('The model returned an empty response');
+
+        const questions = this.parseResponse(content);
+        const validationErrors = validateQuestionStructure(questions);
+        if (validationErrors.length > 0) {
+            throw new Error(`Generated questions failed validation: ${validationErrors.join(', ')}`);
+        }
+        return questions;
+    }
+
+    async generateWithRetry(prompt, maxTokens) {
+        if (!groqConfig.apiKey) throw new Error('GROQ_API_KEY is not configured');
+
+        let model = groqConfig.model;
         let lastError;
 
-        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                console.log(`🔄 Attempt ${attempt}/${maxRetries}`);
-
-                const response = await axios.post(
-                    this.apiUrl,
-                    {
-                        model: this.model,
-                        messages: [
-                            {
-                                role: 'user',
-                                content: prompt
-                            }
-                        ],
-                        temperature: this.generationConfig.temperature,
-                        max_tokens: this.generationConfig.max_tokens
-                    },
-                    {
-                        headers: {
-                            'Authorization': `Bearer ${this.apiKey}`,
-                            'Content-Type': 'application/json'
-                        }
-                    }
-                );
-
-                if (!response.data || !response.data.choices || !response.data.choices[0]) {
-                    throw new Error('Invalid response from Hugging Face API');
-                }
-
-                const content = response.data.choices[0].message.content;
-                console.log('📥 Received response from Hugging Face');
-
-                // Parse JSON response
-                const questions = this.parseResponse(content);
-
-                // Validate question structure
-                const validationErrors = validateQuestionStructure(questions);
-                if (validationErrors.length > 0) {
-                    throw new Error(`Generated questions failed validation: ${validationErrors.join(', ')}`);
-                }
-
-                return questions;
-
+                return await this.requestQuestions(model, prompt, maxTokens);
             } catch (error) {
                 lastError = error;
-                console.error(`❌ Attempt ${attempt} failed:`, error.response?.data || error.message);
+                console.error(`❌ Attempt ${attempt} (${model}) failed:`, error.response?.data || error.message);
+                if (attempt === MAX_ATTEMPTS) break;
 
-                if (attempt < maxRetries) {
-                    const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
-                    console.log(`⏳ Waiting ${delay}ms before retry...`);
-                    await new Promise(resolve => setTimeout(resolve, delay));
+                // The fallback has its own quota, so there is nothing to wait
+                // for the first time a limit is hit.
+                if (isRateLimit(error) && model !== groqConfig.fallbackModel) {
+                    model = groqConfig.fallbackModel;
+                    continue;
                 }
+                await this.wait(2 ** attempt * 1000);
             }
         }
 
-        throw new Error(`Failed after ${maxRetries} attempts: ${lastError.message}`);
+        throw lastError;
+    }
+
+    wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     /**
-     * Parse Hugging Face API response and extract questions
+     * Parse the model's reply and extract questions
      */
     parseResponse(responseText) {
         try {
@@ -154,7 +152,7 @@ class HuggingFaceService {
         } catch (error) {
             console.error('❌ JSON Parse Error:', error.message);
             console.error('📄 Response text:', responseText.substring(0, 500));
-            throw new Error(`Failed to parse Hugging Face response: ${error.message}`);
+            throw new Error(`Failed to parse the generated questions: ${error.message}`);
         }
     }
 
@@ -287,40 +285,7 @@ class HuggingFaceService {
         console.log('🔧 Attempted JSON repair');
         return repaired;
     }
-
-    /**
-     * Test the Hugging Face API connection
-     */
-    async testConnection() {
-        try {
-            const response = await axios.post(
-                this.apiUrl,
-                {
-                    model: this.model,
-                    messages: [
-                        {
-                            role: 'user',
-                            content: 'Say "Hello, EduPath!" if you can read this.'
-                        }
-                    ],
-                    max_tokens: 50
-                },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${this.apiKey}`,
-                        'Content-Type': 'application/json'
-                    }
-                }
-            );
-            const message = response.data.choices[0].message.content;
-            console.log('✅ Hugging Face API test successful:', message);
-            return true;
-        } catch (error) {
-            console.error('❌ Hugging Face API test failed:', error.response?.data || error.message);
-            return false;
-        }
-    }
 }
 
 // Export singleton instance
-export default new HuggingFaceService();
+export default new QuizGenerationService();

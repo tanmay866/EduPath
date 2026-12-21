@@ -16,7 +16,7 @@ import { EditorialShell, MicroLabel, type } from '../../design';
  * that has not happened, and nobody is helped by a page that asserts GDPR
  * standing it cannot demonstrate.
  */
-const UPDATED = '7 August 2026';
+const UPDATED = '21 December 2026';
 
 const Para = ({ children, style }) => (
   <p style={{ ...type.body, fontSize: 17, lineHeight: 1.65, maxWidth: 680, margin: '0 0 20px', ...style }}>
@@ -82,7 +82,7 @@ const THIRD_PARTIES = [
   ['MongoDB Atlas', 'Hosts the database. Everything above lives there.'],
   ['Cloudinary', 'Stores profile pictures and portfolio images.'],
   ['Brevo', 'Sends email — verification codes, password resets and the weekly plan if you leave it on.'],
-  ['Hugging Face', 'Generates quiz questions and evaluates mock interview answers. The topic, difficulty and your answer are sent; your name and email are not.'],
+  ['Groq', 'Generates quiz questions, evaluates mock interview answers and reads a resume you import into a portfolio. For quizzes and interviews the topic, difficulty and your answer are sent, not your name or email. Importing a resume sends its text, including any contact details in it.'],
   ['Render', 'Runs the server.'],
   ['Google Fonts', 'Serves the typefaces, which means Google sees the IP address of anyone loading a page.'],
 ];
