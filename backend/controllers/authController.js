@@ -23,6 +23,9 @@ import { sendWelcomeEmail, sendVerificationEmail, sendPasswordResetEmail, sendPa
 // How long a verification code stays valid. Matches the password-reset window.
 const OTP_EXPIRY_MINUTES = 10;
 
+// Signing in again within this long keeps the code already on its way.
+const OTP_REISSUE_COOLDOWN_MS = 60 * 1000;
+
 // Guesses allowed at one code. The rate limiter counts per address, so it does
 // little against guesses spread over many of them; this follows the account.
 const MAX_OTP_ATTEMPTS = 5;
@@ -41,6 +44,57 @@ const issueVerificationCode = async (user) => {
     await user.save({ validateBeforeSave: false });
 
     return sendVerificationEmail(user, otp, OTP_EXPIRY_MINUTES);
+};
+
+/**
+ * Email a code to someone who signed in before verifying. The claim is one
+ * conditional write, so sign-ins arriving together send one code. A code with
+ * no tries left is replaced at once. `user` must carry the current code's
+ * fields, to put them back if the email is refused.
+ */
+const sendCodeOnSignIn = async (user) => {
+    const { otp, hashedOtp } = generateOtp();
+    const lifetime = OTP_EXPIRY_MINUTES * 60 * 1000;
+    const now = Date.now();
+    // Read before the write, to put back if the email is refused.
+    const previous = {
+        emailVerificationToken: user.emailVerificationToken ?? null,
+        emailVerificationExpires: user.emailVerificationExpires ?? null,
+        emailVerificationAttempts: user.emailVerificationAttempts ?? 0,
+    };
+    // A code expiring by this time was issued at least a cooldown ago.
+    const issuedLongAgo = new Date(now + lifetime - OTP_REISSUE_COOLDOWN_MS);
+
+    const { modifiedCount } = await User.updateOne(
+        {
+            _id: user._id,
+            // Not `false`: accounts older than the field do not have it at all.
+            isEmailVerified: { $ne: true },
+            $or: [
+                { emailVerificationExpires: null },
+                { emailVerificationExpires: { $lte: issuedLongAgo } },
+                { emailVerificationAttempts: { $gte: MAX_OTP_ATTEMPTS } },
+            ],
+        },
+        {
+            $set: {
+                emailVerificationToken: hashedOtp,
+                emailVerificationExpires: new Date(now + lifetime),
+                emailVerificationAttempts: 0,
+            },
+        },
+    );
+    if (!modifiedCount) return;
+
+    try {
+        await sendVerificationEmail(user, otp, OTP_EXPIRY_MINUTES);
+    } catch (emailError) {
+        // The code already in their inbox has to keep working, and the next
+        // sign-in should try again.
+        await User.updateOne({ _id: user._id, emailVerificationToken: hashedOtp }, { $set: previous });
+        throw emailError;
+    }
+    console.log('✅ Verification code sent to:', user.email);
 };
 
 /**
@@ -299,9 +353,11 @@ export const resendOtp = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res, next) => {
     const { email, loginId, password } = req.body;
 
+    // The code fields are for an unverified account, which gets a new one.
+    const fields = '+password +emailVerificationToken +emailVerificationExpires +emailVerificationAttempts';
     const user = loginId
-        ? await User.findOne({ loginId: loginId.toUpperCase() }).select('+password')
-        : await findUserByEmail(User, email, '+password');
+        ? await User.findOne({ loginId: loginId.toUpperCase() }).select(fields)
+        : await findUserByEmail(User, email, fields);
 
     if (!user) {
         return next(new AppError('Invalid credentials', 401));
@@ -343,12 +399,18 @@ export const login = asyncHandler(async (req, res, next) => {
     // addresses have accounts. requiresVerification lets the client send the
     // user straight to the code screen instead of showing a dead end.
     if (!user.isEmailVerified) {
-        return res.status(403).json({
+        res.status(403).json({
             success: false,
             requiresVerification: true,
             email: user.email,
             message: 'Please verify your email before logging in. Check your inbox for the 6-digit code.',
         });
+
+        // The code screen says one was sent, so send it. After responding, as
+        // in signup.
+        sendCodeOnSignIn(user).catch((emailError) =>
+            console.error('❌ Failed to send verification code:', emailError.message));
+        return;
     }
 
     // Update last login
