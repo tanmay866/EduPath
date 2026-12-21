@@ -1,4 +1,5 @@
 import { layout, heading, paragraph, button, detailRows, notice, escapeHtml } from './emailLayout.js';
+import { pixelArt } from './emailArt.js';
 
 /** Escaped first, so the only markup left is the line breaks added here. */
 const multiline = (text) => escapeHtml(text).replace(/\n/g, '<br />');
@@ -19,6 +20,7 @@ export const contactEmails = ({ name, email, phone, message }) => ({
     html: layout({
       preheader: `${escapeHtml(name)} sent a message through the EduPath contact form.`,
       eyebrow: 'Contact form',
+      art: pixelArt('envelope'),
       content: [
         heading('New contact form submission'),
         detailRows([
@@ -37,6 +39,7 @@ export const contactEmails = ({ name, email, phone, message }) => ({
     html: layout({
       preheader: 'We received your message and will reply soon.',
       eyebrow: 'Contact',
+      art: pixelArt('envelope'),
       content: [
         heading('Thanks for getting in touch'),
         paragraph('We received a message from this address through the EduPath contact form, and someone will reply within a couple of working days.'),
