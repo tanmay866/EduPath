@@ -159,14 +159,7 @@ export const generateRoadmap = async (req, res) => {
             );
         }
 
-        // 3. Supersede the previous roadmap for this role only, so a plan for
-        // another track the user may return to is left alone.
-        await Roadmap.updateMany(
-            { user_id: userId, status: "active", target_role: roadmapProfile.targetRole },
-            { status: "regenerated" }
-        );
-
-        // 4. Call Python AI service
+        // 3. Call Python AI service
         const aiPayload = {
             user_id: userId.toString(),
             target_role: roadmapProfile.targetRole,
@@ -195,16 +188,19 @@ export const generateRoadmap = async (req, res) => {
                 { timeout: AI_TIMEOUT_MS }
             );
             aiResult = response.data;
+            if (!aiResult?.skills?.length || !aiResult?.weekly_plans?.length) {
+                throw new Error("the AI service returned an empty plan");
+            }
         } catch (aiError) {
             console.error("AI service error:", aiError.message);
             return res.status(502).json({
                 success: false,
-                message: "AI service unavailable. Please try again later.",
+                message: "Could not build a new plan just now. Please try again in a few minutes.",
                 error: aiError.message,
             });
         }
 
-        // 5. Save roadmap to MongoDB
+        // 4. Save roadmap to MongoDB
         const roadmap = await Roadmap.create({
             roadmap_id: uuidv4(),
             user_id: userId,
@@ -225,6 +221,20 @@ export const generateRoadmap = async (req, res) => {
                 ai_model_used: aiResult.model_used || "unknown",
             },
         });
+
+        // 5. Retire the previous plan for this role, now that there is
+        // something to replace it. Doing this before generating meant a
+        // failure left the learner with a plan they could see but not tick,
+        // update or rebuild. Other tracks are left alone.
+        await Roadmap.updateMany(
+            {
+                _id: { $ne: roadmap._id },
+                user_id: userId,
+                status: "active",
+                target_role: roadmapProfile.targetRole,
+            },
+            { status: "regenerated" }
+        );
 
         await User.findByIdAndUpdate(userId, {
             activeRoadmap: roadmap._id,
