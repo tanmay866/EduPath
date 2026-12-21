@@ -2,9 +2,9 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
 import { createCorsOptions } from './config/corsConfig.js';
+import { applyRateLimits } from './middlewares/rateLimiters.js';
 import { verifyEmailConfig } from './config/mailConfig.js';
 
 // Import all routes
@@ -37,9 +37,9 @@ dotenv.config();
 // Create Express app
 const app = express();
 
-// Render terminates TLS at its proxy, so req.ip is the proxy's address unless we
-// trust one hop. Rate limiting keys on req.ip — without this every request looks
-// like it came from the same client and the limits apply to everyone at once.
+// Render terminates TLS at its proxy; trusting one hop lets req.protocol and
+// friends reflect the original request. Rate limiting does not rely on req.ip
+// there, see middlewares/rateLimiters.js.
 app.set('trust proxy', 1);
 
 // Connect to MongoDB
@@ -81,58 +81,7 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // Rate limiting
-const rateLimitResponse = (message) => ({ success: false, message });
-
-// Broad ceiling for the whole API. Generous enough that normal use never sees it.
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: rateLimitResponse('Too many requests. Please try again in a few minutes.'),
-});
-
-// Brute-force guard. skipSuccessfulRequests means only failed logins count, so a
-// legitimate user is never locked out by their own successful sign-ins.
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  skipSuccessfulRequests: true,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: rateLimitResponse('Too many failed login attempts. Please try again in 15 minutes.'),
-});
-
-// Endpoints that send email or create accounts — abuse here costs real money and
-// inbox reputation, so successful requests count too.
-const sensitiveLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: rateLimitResponse('Too many requests for this action. Please try again in an hour.'),
-});
-
-app.use('/api', apiLimiter);
-app.use('/api/auth/login', loginLimiter);
-app.use('/api/auth/signup', sensitiveLimiter);
-app.use('/api/auth/forgot-password', sensitiveLimiter);
-app.use('/api/auth/resend-otp', sensitiveLimiter);
-app.use('/api/contact/send', sensitiveLimiter);
-// Guarded by a secret already; this only blunts someone hammering the URL.
-app.use('/api/internal', sensitiveLimiter);
-
-// Guessing a 6-digit code is only hard if guesses are limited. 10 attempts per
-// 15 minutes leaves a brute-forcer needing years; a real user needs two or three.
-const otpLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  skipSuccessfulRequests: true,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: rateLimitResponse('Too many verification attempts. Please try again in 15 minutes.'),
-});
-app.use('/api/auth/verify-otp', otpLimiter);
+applyRateLimits(app);
 
 // API Routes
 app.use('/api/auth', authRoutes);
