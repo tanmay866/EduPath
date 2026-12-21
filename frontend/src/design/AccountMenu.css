@@ -1,0 +1,79 @@
+.account-menu { position: relative; flex: none; }
+.account-menu button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.account-menu > button { display: block; border-radius: 50%; }
+.account-menu > button[aria-expanded=true] { outline: 2px solid var(--color-line); outline-offset: 3px; }
+.account-options {
+  transform-origin: calc(100% - 16px) top;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 2;
+  padding: 6px;
+  width: min(308px, calc(100vw - 48px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  box-shadow: 0 4px 8px #00000006, 0 16px 40px #00000014;
+  font-size: 15px;
+}
+.account-options[aria-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-5px) scale(.97);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-options {
+    transition: opacity 150ms ease-out, transform 190ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .account-options[aria-hidden="true"] {
+    transition: opacity 120ms ease-in, transform 120ms ease-in, visibility 0s 120ms;
+  }
+  @starting-style {
+    .account-options[aria-hidden="false"] {
+      opacity: 0;
+      transform: translateY(-5px) scale(.97);
+    }
+  }
+}
+.account-options a, .account-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  color: var(--color-ink);
+  padding: 10px 12px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+.account-options button { color: var(--color-clay); }
+.account-options svg { width: 18px; height: 18px; stroke-width: 1.8; }
+.account-options :is(a, button):is(:hover, :focus-visible, [aria-current]) {
+  background: var(--color-surface-active);
+  text-decoration: none;
+}
+.account-options button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--color-clay) 8%, transparent);
+}
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 16px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+}
+.account-identity img { flex: none; }
+.account-identity > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.account-identity strong { color: var(--color-ink); font-weight: 600; }
+.account-identity > div span { display: block; color: var(--color-text-3); font-size: 13px; margin-top: 2px; }
+.account-exit { border-top: 1px solid var(--color-line); margin-top: 6px; padding-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .account-options { transition-property: none; }
+}

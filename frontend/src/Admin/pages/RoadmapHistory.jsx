@@ -33,7 +33,7 @@ const ProgressCell = ({ value }) => (
         }}
       />
     </span>
-    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-3)', width: 34, textAlign: 'right' }}>
+    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-3)', width: 34, textAlign: 'right' }}>
       {`${value}%`}
     </span>
   </span>

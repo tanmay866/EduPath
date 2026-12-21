@@ -45,7 +45,7 @@ const STAGES = [
 const Work = () => (
   <EditorialShell>
     <section style={{ padding: '80px 0 0' }}>
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
         How it works
       </MicroLabel>
 

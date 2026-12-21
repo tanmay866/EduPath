@@ -1,42 +1,43 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  LearnerShell, Card, CardHeader, CardFooterNote, Button, MicroLabel,
-  InlineMessage, Badge, Loading, type,
-} from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ClipboardList, Clock3, BookOpenCheck, Target, CheckCircle2, FileText } from 'lucide-react';
+import { LearnerShell, Button, InlineMessage } from '../../design';
+import './JobFit.css';
 import { analyseJobPosting } from '../Services/roadmapService';
 import { updateProfile, getActivitySummary } from '../Services/profileService';
 
-/**
- * Read a real job posting against the curriculum.
- *
- * The ATS check already parses a posting, but only to score a CV against it —
- * the answer is always "add these words to your resume". This asks the
- * question people actually arrive with: can I do this job, and if not, how far
- * off am I.
- *
- * The number that matters is the last one. "Eleven skills missing" is a list;
- * "twenty-two weeks at the hours you have" is a decision.
- */
-const MAX = 20000;
 
-const SkillList = ({ label, skills, tone }) => {
-  if (!skills.length) return null;
-  return (
-    <div style={{ marginTop: 18 }}>
-      <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 10 }}>
-        {`${label} · ${skills.length}`}
-      </MicroLabel>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {skills.map((s) => <Badge key={s} tone={tone}>{s}</Badge>)}
-      </div>
-    </div>
-  );
-};
+const MAX = 20000;
+const sample = 'Machine Learning Engineer\n\nBuild and deploy prediction models in Python. Prepare data using NumPy and Pandas, train models with scikit-learn and evaluate them using statistics and probability. Experience with PyTorch, deep learning and data visualization is helpful.';
+
+const Guide = () => (
+  <section className="panel jf-card jf-guide">
+    <h2>What you’ll learn</h2>
+    {[
+      [Target, 'Which role fits this posting?', 'See the closest match among EduPath’s six career tracks.'],
+      [BookOpenCheck, 'Which skills do I have?', 'Compare the skills we recognize with your profile and passed assessments.'],
+      [Clock3, 'How long could learning take?', 'Get a study estimate based on your experience and weekly study hours.'],
+    ].map(([Icon, title, description]) => (
+      <div key={title}><Icon size={20} /><div><strong>{title}</strong><p>{description}</p></div></div>
+    ))}
+  </section>
+);
+
+const SkillList = ({ title, skills, known }) => (
+  <div className="jf-group">
+    <h3>{title} ({skills.length})</h3>
+    {skills.length ? <ul>{skills.map(skill => <li key={skill}>
+      {known && <CheckCircle2 size={15} />}{skill}
+    </li>)}</ul> : <p>{known ? 'No matching skills recorded yet.' : 'You have all the skills we recognized.'}</p>}
+  </div>
+);
 
 const JobFit = () => {
   const navigate = useNavigate();
+  const input = useRef(null);
+  const report = useRef(null);
+  const [example, setExample] = useState(false);
+  const [topic, setTopic] = useState('');
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -52,12 +53,25 @@ const JobFit = () => {
       .catch(() => setInterview(null));
   }, []);
 
+  useEffect(() => {
+    if (result) report.current?.focus();
+  }, [result]);
+
+  const edit = (value, isExample = false) => {
+    setText(value);
+    setExample(isExample);
+    setResult(null);
+    setError('');
+    setTopic('');
+  };
+
   const analyse = async () => {
     setLoading(true);
     setError('');
     setResult(null);
     try {
       const res = await analyseJobPosting(text);
+      if (!res?.data) throw new Error('No report was returned. Please try again.');
       setResult(res.data);
     } catch (err) {
       setError(err?.message || 'That did not go through. Try again in a moment.');
@@ -93,183 +107,94 @@ const JobFit = () => {
   const targetRole = sessionStorage.getItem('targetRole') || '';
   const differentTrack = result?.matched_role && targetRole && result.matched_role !== targetRole;
 
+  const known = result?.already_have || [];
+  const missing = result?.missing || [];
+  const total = known.length + missing.length;
+  const percentage = total ? Math.round(100 * known.length / total) : 0;
+  const quizzes = result?.missing_topics || [];
+  const busy = loading || switching;
+  const length = text.trim().length;
+
   return (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Learn"
-      title="Job fit"
-      note={sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
-      <Card>
-        <CardHeader
-          label="Paste a job posting"
-          right={
-            <MicroLabel size={10.5} color="var(--color-text-4)">
-              {`${text.length}/${MAX}`}
-            </MicroLabel>
-          }
-        />
-        <div style={{ padding: '20px 24px' }}>
-          <p style={{ ...type.body, margin: '0 0 14px', maxWidth: 640 }}>
-            The whole advert, requirements and all. It is read against the six tracks to work out
-            which one it is, what it asks for, and how much of that you already have.
-          </p>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, MAX))}
-            rows={10}
-            placeholder="Paste the job description here"
-            style={{
-              width: '100%',
-              padding: '13px 14px',
-              fontSize: 15,
-              fontFamily: 'var(--font-sans)',
-              lineHeight: 1.55,
-              color: 'var(--color-ink)',
-              background: '#fff',
-              border: '1px solid var(--color-line-input)',
-              borderRadius: 0,
-              outline: 'none',
-              resize: 'vertical',
-            }}
-          />
-
-          {error && <InlineMessage tone="error" style={{ marginTop: 16 }}>{error}</InlineMessage>}
-
-          <div style={{ display: 'flex', gap: 12, marginTop: 18, flexWrap: 'wrap' }}>
-            <Button onClick={analyse} loading={loading} loadingLabel="Reading…" disabled={text.trim().length < 20}>
-              Read this posting
-            </Button>
-            {text && (
-              <Button variant="quiet" onClick={() => { setText(''); setResult(null); setError(''); }}>
-                Clear
-              </Button>
-            )}
+    <LearnerShell heading={<header className="jf-heading">
+      <h1 className="shell__title">Job Fit</h1>
+      <p>Compare a job description with your skills and see what to learn next.</p>
+    </header>}>
+      <div className="jf-layout">
+        <section className="panel jf-card">
+          <div className="jf-line">
+            <h2><label htmlFor="jf-posting">Job description</label></h2>
+            {!text && <button className="jf-link" onClick={() => { edit(sample, true); input.current.focus(); }}>
+              <FileText size={16} /> Try an example
+            </button>}
+            {text && <button className="jf-link" disabled={busy} onClick={() => { edit(''); input.current.focus(); }}>Clear</button>}
           </div>
-        </div>
-      </Card>
-
-      {loading && <Card><Loading label="Reading the posting" /></Card>}
-
-      {result && !result.matched_role && (
-        <Card>
-          <CardHeader label="Nothing to match" />
-          <div style={{ padding: '22px 24px' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)' }}>
-              This posting does not name any skill EduPath teaches.
-            </div>
-            <p style={{ ...type.body, margin: '8px 0 0', maxWidth: 620 }}>
-              That usually means it is light on specifics, or it is for a field outside the six
-              tracks. Saying it matches a track anyway would be a guess dressed up as an answer.
-            </p>
+          <p>Include the job title, responsibilities and required skills.</p>
+          <textarea id="jf-posting" ref={input} value={text} disabled={busy} maxLength={MAX}
+            aria-describedby="jf-count" onChange={event => edit(event.target.value)}
+            placeholder="Paste the job description here…" />
+          <div className="jf-line jf-count" id="jf-count">
+            <span>{example ? 'Example posting' : length < 20 ? (length ? `Add ${20 - length} more characters` : 'Minimum 20 characters') : ''}</span>
+            <span>{text.length.toLocaleString()} / 20,000</span>
           </div>
-        </Card>
-      )}
-
-      {result?.matched_role && (
-        <Card>
-          <CardHeader
-            label="What this posting needs"
-            right={
-              <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-                {`${Math.round(result.confidence * 100)}% OF THE TRACK`}
-              </MicroLabel>
-            }
-          />
-
-          <div style={{ padding: '22px 24px' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ ...type.cardHeading, color: 'var(--color-ink)' }}>
-                {result.matched_role}
-              </span>
-              {differentTrack && <Badge tone="muted">not your current track</Badge>}
-            </div>
-
-            <SkillList label="You already have" skills={result.already_have} tone="green" />
-            <SkillList label="Still to learn" skills={result.missing} tone="muted" />
-
-            {/* The figure the whole page exists to produce. */}
-            <div
-              style={{
-                marginTop: 24,
-                paddingTop: 18,
-                borderTop: '1px solid var(--color-line)',
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: 14,
-                flexWrap: 'wrap',
-              }}
-            >
-              {result.missing.length === 0 ? (
-                <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--color-green)' }}>
-                  You already have everything this posting names.
-                </span>
-              ) : (
-                <>
-                  <span style={{ ...type.heroMetric, fontSize: 40, color: 'var(--color-ink)', lineHeight: 1 }}>
-                    {result.weeks_to_ready}
-                  </span>
-                  <span style={{ fontSize: 15.5, color: 'var(--color-text-2)' }}>
-                    {`weeks from applying, at the hours on your profile (${result.hours_to_ready}h of study).`}
-                  </span>
-                </>
+          <Button disabled={busy || length < 20} loading={loading} loadingLabel="Comparing skills…" onClick={analyse}>
+            Check my job fit <ArrowRight size={17} style={{ marginLeft: 10 }} />
+          </Button>
+          {!result && error && <InlineMessage tone="error">{error}</InlineMessage>}
+        </section>
+        {!result ? <Guide /> : (
+          <section className="panel jf-card jf-report" tabIndex={-1} ref={report} aria-label="Job fit results">
+            {!result.matched_role ? <>
+              <ClipboardList size={28} />
+              <h2>No matching skills found</h2>
+              <p>Try adding specific tools and technologies from the requirements section. This role may also fall outside EduPath’s six tracks.</p>
+              <Button variant="secondary" onClick={() => input.current.focus()}>Edit description</Button>
+            </> : <>
+              <div className="jf-summary">
+                {total > 0 && <strong className="jf-ring" style={{ '--coverage': percentage + '%' }}>{percentage}%</strong>}
+                <div>
+                  <h2>{known.length} of {total} recognized skills matched</h2>
+                  <p>Closest track · {result.matched_role}</p>
+                </div>
+              </div>
+              <p>This percentage covers recognized skills in the closest track. It doesn’t predict hiring chances.</p>
+              <p>We count skills on your <Link className="text-link" to="/profile">profile</Link> and assessment scores of 70% or higher for your current role. Checking off a skill in Plan alone doesn’t count.</p>
+              <SkillList title="Skills you have" skills={known} known />
+              <SkillList title="Skills to review" skills={missing} />
+              {missing.length > 0 && result.weeks_to_ready != null && (
+                <div className="jf-estimate">
+                  <strong><Clock3 size={17} /> Estimated study time · {result.weeks_to_ready} {result.weeks_to_ready === 1 ? 'week' : 'weeks'}</strong>
+                  <p>{result.hours_to_ready} hours in total at the study pace in your profile.</p>
+                </div>
               )}
-            </div>
-
-            {/* The other half of "can I do this job". The skills answer what
-                you know; a rehearsal answers whether you can say it out loud.
-                Only shown when the interview was for this same role, since a
-                score against another track says nothing about this one. */}
-            {interview?.count > 0 && interview.lastRole === result.matched_role && (
-              <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '14px 0 0', lineHeight: 1.5 }}>
-                {`You scored ${interview.lastScore}/10 in a mock interview for this role.`}
-              </p>
-            )}
-          </div>
-
-          <div style={{ padding: '4px 24px 20px', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            {differentTrack ? (
-              <Button onClick={switchTrack} disabled={switching}>
-                {switching ? 'Switching…' : `Switch to ${result.matched_role}`}
-              </Button>
-            ) : (
-              <Button onClick={() => navigate('/roadmap/plan')}>Open my plan</Button>
-            )}
-            {/* Straight into a quiz on one of the skills the posting wants and
-                the learner does not have. It used to open the hub's explainer,
-                whose own button returns to the dashboard — so the posting's
-                whole point, the named gap, was dropped on the way. */}
-            <Button
-              variant="secondary"
-              onClick={() =>
-                navigate('/assessment-hub/mock-interview', { state: { role: result.matched_role } })
-              }
-            >
-              Practise the interview
-            </Button>
-            {result.missing_topics?.length > 0 && (
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  navigate('/assessment/quiz', {
-                    state: { topicId: result.missing_topics[0].topicId },
-                  })
-                }
-              >
-                {`Assess ${result.missing_topics[0].topicName}`}
-              </Button>
-            )}
-          </div>
-
-          <CardFooterNote>
-            {differentTrack
-              ? `Your plan is for ${targetRole}. Switching changes the track on your profile and builds a plan for this one instead, keeping the old one in history.`
-              : 'Anything you can already do is left out of the estimate. Assessing first usually shortens it further.'}
-          </CardFooterNote>
-        </Card>
-      )}
+              <h3>What to do next</h3>
+              {quizzes.length > 0 && <div className="jf-quiz">
+                <label htmlFor="jf-topic">Check a skill with a quiz</label>
+                <div className="jf-line">
+                  <select id="jf-topic" disabled={switching} value={topic || quizzes[0].topicId} onChange={e => setTopic(e.target.value)}>
+                    {quizzes.map(q => <option key={q.topicId} value={q.topicId}>{q.topicName}</option>)}
+                  </select>
+                  <Button disabled={switching} onClick={() => navigate('/assessment/quiz', { state: { topicId: topic || quizzes[0].topicId } })}>Take quiz</Button>
+                </div>
+              </div>}
+              {interview?.count > 0 && interview.lastRole === result.matched_role &&
+                <p>Your last mock interview for this role scored {interview.lastScore}/10.</p>}
+              <div className="jf-actions">
+                {!differentTrack && <Button variant={quizzes.length ? 'secondary' : 'primary'} onClick={() => navigate('/roadmap/plan')}>Open my plan</Button>}
+                <Button variant="secondary" disabled={switching} onClick={() => navigate('/assessment-hub/mock-interview', { state: { role: result.matched_role } })}>Practice interview</Button>
+              </div>
+              {differentTrack && <details>
+                <summary>Change your career goal</summary>
+                <p>Your current goal is {targetRole}. Switching updates your profile and opens the Plan page for {result.matched_role}.</p>
+                <Button variant="secondary" onClick={switchTrack} disabled={switching}>
+                  {switching ? 'Switching…' : `Switch to ${result.matched_role}`}
+                </Button>
+              </details>}
+              {error && <InlineMessage tone="error">{error}</InlineMessage>}
+            </>}
+          </section>
+        )}
+      </div>
     </LearnerShell>
   );
 };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useFormik } from 'formik';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { forgotPassword } from '../Services/profileService';
 import { login } from '../Services/authService';
 import { useAuth } from '../Context/useAuth';
@@ -99,7 +99,7 @@ const Signin = () => {
         }
 
         const message = data?.message
-          || (error.request ? 'Cannot reach the server. Please make sure the backend is running.' : 'Signin failed. Please try again.');
+          || (error.request ? 'Can\u2019t reach EduPath. Check your connection and try again.' : 'Sign-in failed. Please try again.');
         setFormError(message);
         toast.error(message);
       }
@@ -168,7 +168,7 @@ const Signin = () => {
                 onClick={handleForgotPassword}
                 style={{
                   background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                  fontSize: 13, textDecoration: 'underline', color: 'var(--color-text-3)',
+                  fontSize: 14, textDecoration: 'underline', color: 'var(--color-text-3)',
                   fontFamily: 'var(--font-sans)',
                 }}
               >

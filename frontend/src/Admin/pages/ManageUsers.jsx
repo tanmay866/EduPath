@@ -130,14 +130,14 @@ const ManageUsers = () => {
                     <span style={{ color: user.isBlocked ? 'var(--color-text-4)' : 'var(--color-ink)' }}>
                       {user.name}
                       {isSelf && (
-                        <span style={{ fontSize: 12, color: 'var(--color-text-4)' }}> (you)</span>
+                        <span style={{ fontSize: 14, color: 'var(--color-text-4)' }}> (you)</span>
                       )}
                     </span>
-                    <span style={{ fontSize: 13.5, color: 'var(--color-text-2)' }}>{user.email}</span>
+                    <span style={{ fontSize: 14, color: 'var(--color-text-2)' }}>{user.email}</span>
                     <NumCell tone="var(--color-text-4)" size={12.5}>{shortDate(user.createdAt)}</NumCell>
                     <MicroLabel
                       size={11}
-                      tracking="0.1em"
+                     
                       color={user.isBlocked ? 'var(--color-clay)' : 'var(--color-green)'}
                     >
                       {user.isBlocked ? 'Blocked' : 'Active'}
@@ -145,7 +145,7 @@ const ManageUsers = () => {
                     <ActionCell>
                       <Button
                         variant="secondary"
-                        style={{ padding: '7px 13px', fontSize: 13 }}
+                        style={{ padding: '7px 13px', fontSize: 14 }}
                         loading={busyId === user._id}
                         loadingLabel="…"
                         disabled={isSelf}
@@ -156,7 +156,7 @@ const ManageUsers = () => {
                       </Button>
                       <Button
                         variant="destructive"
-                        style={{ padding: '7px 13px', fontSize: 13 }}
+                        style={{ padding: '7px 13px', fontSize: 14 }}
                         disabled={isSelf}
                         title={isSelf ? 'You cannot delete your own account here' : undefined}
                         onClick={() => setPendingDelete(user)}

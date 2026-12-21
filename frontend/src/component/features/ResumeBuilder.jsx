@@ -5,7 +5,8 @@ import {
   LearnerShell, Card, CardHeader, CardFooterNote, Button, Field, Input,
   InlineMessage, MicroLabel, type, PhoneInput, formatPhone, normalizePhone, isStoredPhone,
 } from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import { DocumentHeading } from './DocumentTools';
+import { CheckCircle2 } from 'lucide-react';
 
 /**
  * Spec §7 Resume & ATS — the resume half.
@@ -65,8 +66,7 @@ const InputField = ({
           color: 'var(--color-ink)',
           background: '#fff',
           border: `1px solid ${error ? 'var(--color-clay)' : 'var(--color-line-input)'}`,
-          borderRadius: 0,
-          outline: 'none',
+          borderRadius: 8,
           resize: 'vertical',
         }}
       />
@@ -97,9 +97,9 @@ const InputField = ({
    an empty resume shows the name block rather than seven empty headings. */
 const DocSection = ({ label, children }) => (
   <div style={{ borderTop: '1px solid var(--color-ink)', paddingTop: 14, marginTop: 22 }}>
-    <MicroLabel size={10} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 10 }}>
+    <span style={{ display: 'block', marginBottom: 10, fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.13em', textTransform: 'uppercase', color: 'var(--color-text-4)' }}>
       {label}
-    </MicroLabel>
+    </span>
     <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--color-text-2)' }}>{children}</div>
   </div>
 );
@@ -143,7 +143,7 @@ const ResumeDocument = ({ data }) => {
   const achievements = clean(data.achievements);
 
   return (
-    <div style={{ padding: 26 }}>
+    <div className="document-theme" style={{ padding: 26, background: '#fff' }}>
       <div
         style={{
           fontFamily: 'var(--font-display)',
@@ -231,12 +231,30 @@ const ResumeDocument = ({ data }) => {
 };
 
 /* A form section: the card chrome plus its optional "add another" action. */
+const sections = {
+  'Personal information': 'Your name, email and phone are required. Include links that showcase your work.',
+  Education: 'List your most recent qualification first.',
+  Experience: 'Internships count. Include your position, company and at least one responsibility.',
+  Projects: 'Explain what you built, which tools you used and who benefited.',
+  Skills: 'Include tools you can demonstrate in a project or interview.',
+  Certifications: 'Include the issuing organization and date.',
+  Achievements: 'Highlight awards or measurable results relevant to the role.',
+};
+
+const sectionId = label => 'resume-' + label.toLowerCase().replaceAll(' ', '-');
+const jump = id => {
+  const section = document.getElementById(id);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ block: 'start' });
+};
+
 const Section = ({ label, onAdd, addLabel, children }) => (
-  <Card>
+  <Card id={sectionId(label)} className="resume-section" tabIndex={-1}>
     <CardHeader
       label={label}
       right={onAdd && <Button variant="quietClay" onClick={onAdd}>{addLabel}</Button>}
     />
+    <p className="docs-muted">{sections[label]}</p>
     <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</div>
   </Card>
 );
@@ -245,7 +263,7 @@ const Section = ({ label, onAdd, addLabel, children }) => (
 const Entry = ({ ordinal, onRemove, children }) => (
   <div style={{ borderTop: ordinal > 1 ? '1px solid var(--color-line-soft)' : 'none', paddingTop: ordinal > 1 ? 20 : 0 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-      <MicroLabel size={10.5} tracking="0.13em" color="var(--color-clay)">
+      <MicroLabel size={10.5} color="var(--color-clay)">
         {String(ordinal).padStart(2, '0')}
       </MicroLabel>
       {onRemove && <Button variant="quiet" onClick={onRemove}>Remove</Button>}
@@ -833,6 +851,11 @@ function ResumeBuilder() {
       });
     });
 
+    if (hasErrors) {
+      const first = Object.keys(newErrors)[0].split('.')[0];
+      const label = first === 'personalInfo' ? 'Personal information' : first;
+      requestAnimationFrame(() => jump(sectionId(label)));
+    }
     setErrors(newErrors);
     return !hasErrors;
   };
@@ -840,7 +863,7 @@ function ResumeBuilder() {
   const handleGenerateResume = async () => {
     // Validate form before generating
     if (!validateForm()) {
-      setMessage('Please fix the errors in the form before generating the resume.');
+      setMessage('Please fix the highlighted fields before generating your resume.');
       return;
     }
 
@@ -924,22 +947,28 @@ function ResumeBuilder() {
     setMessage('');
   };
 
-  const isError = /fail|error|fix the errors|not |unable/i.test(message);
+  const isError = /fail|error|fix the highlighted|not |unable/i.test(message);
 
   return (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Build"
-      title={showPreview ? 'Resume preview' : 'Resume'}
-      note={sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
+    <LearnerShell heading={<DocumentHeading title={showPreview ? 'Resume preview' : 'Resume builder'}>
+      {showPreview ? 'Review your document and choose a download format.' : 'Start with your contact details. Choose a section to edit or jump to the live preview.'}
+    </DocumentHeading>}>
+
       {message && (
         <InlineMessage tone={isError ? 'error' : 'success'}>{message}</InlineMessage>
       )}
 
-      <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 22, alignItems: 'start' }}>
+      {!showPreview && (
+        <nav className="resume-jump" aria-label="Resume sections">
+          {Object.keys(sections).map(label => (
+            <button key={label} type="button" onClick={() => jump(sectionId(label))}>
+              {label === 'Personal information' ? 'Contact' : label}
+            </button>
+          ))}
+          <button type="button" onClick={() => jump('resume-document')}>Preview &amp; generate</button>
+        </nav>
+      )}
+      <div className="stack-sm docs-resume" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 22, alignItems: 'start' }}>
         {/* Left — the form, or the download controls once a file exists. */}
         {showPreview ? (
           <Card>
@@ -962,8 +991,7 @@ function ResumeBuilder() {
                     color: 'var(--color-ink)',
                     background: '#fff',
                     border: '1px solid var(--color-line-input)',
-                    borderRadius: 0,
-                    outline: 'none',
+                    borderRadius: 8,
                   }}
                 >
                   <option value="pdf">PDF</option>
@@ -973,7 +1001,7 @@ function ResumeBuilder() {
 
               {generatedFilename && (
                 <div style={{ borderTop: '1px solid var(--color-line-soft)', paddingTop: 14 }}>
-                  <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 6 }}>
+                  <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 6 }}>
                     File
                   </MicroLabel>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-text-2)', wordBreak: 'break-all' }}>
@@ -1071,20 +1099,20 @@ function ResumeBuilder() {
                   onRemove={resumeData.education.length > 1 ? () => removeEducation(index) : undefined}
                 >
                   <InputField
-                    label="Degree"
+                    label="Degree" required
                     value={edu.degree}
                     onChange={(v) => handleEducationChange(index, 'degree', v)}
                     error={getFieldError('education', 'degree', index)}
                     placeholder="B.E. Computer Engineering"
                   />
                   <InputField
-                    label="Institution"
+                    label="Institution" required
                     value={edu.institution}
                     onChange={(v) => handleEducationChange(index, 'institution', v)}
                     error={getFieldError('education', 'institution', index)}
                     placeholder="Gujarat Technological University"
                   />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 20 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 20 }}>
                     <InputField
                       label="Start year"
                       value={edu.startDate}
@@ -1121,21 +1149,21 @@ function ResumeBuilder() {
                 >
                   <div style={TWO_UP}>
                     <InputField
-                      label="Position"
+                      label="Position" required
                       value={exp.position}
                       onChange={(v) => handleExperienceChange(index, 'position', v)}
                       error={getFieldError('experience', 'position', index)}
                       placeholder="Full Stack Developer"
                     />
                     <InputField
-                      label="Company"
+                      label="Company" required
                       value={exp.company}
                       onChange={(v) => handleExperienceChange(index, 'company', v)}
                       error={getFieldError('experience', 'company', index)}
                       placeholder="Acme Ltd"
                     />
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 20 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 20 }}>
                     <InputField
                       label="Location"
                       value={exp.location}
@@ -1161,7 +1189,7 @@ function ResumeBuilder() {
 
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <MicroLabel size={11} tracking="0.12em">Responsibilities</MicroLabel>
+                      <MicroLabel size={11}>Responsibilities *</MicroLabel>
                       <Button variant="quietClay" onClick={() => addResponsibility(index)}>Add line</Button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1192,7 +1220,7 @@ function ResumeBuilder() {
                   onRemove={resumeData.projects.length > 1 ? () => removeProject(index) : undefined}
                 >
                   <InputField
-                    label="Title"
+                    label="Title" required
                     value={proj.title}
                     onChange={(v) => handleProjectChange(index, 'title', v)}
                     error={getFieldError('projects', 'title', index)}
@@ -1211,7 +1239,7 @@ function ResumeBuilder() {
 
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <MicroLabel size={11} tracking="0.12em">Technologies</MicroLabel>
+                      <MicroLabel size={11}>Technologies</MicroLabel>
                       <Button variant="quietClay" onClick={() => addTechnology(index)}>Add one</Button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1242,7 +1270,7 @@ function ResumeBuilder() {
             <Section label="Skills">
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <MicroLabel size={11} tracking="0.12em">Technical</MicroLabel>
+                  <MicroLabel size={11}>Technical</MicroLabel>
                   <Button variant="quietClay" onClick={() => addSkill('technical')}>Add one</Button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1260,7 +1288,7 @@ function ResumeBuilder() {
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <MicroLabel size={11} tracking="0.12em">Soft</MicroLabel>
+                  <MicroLabel size={11}>Soft</MicroLabel>
                   <Button variant="quietClay" onClick={() => addSkill('soft')}>Add one</Button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1328,14 +1356,15 @@ function ResumeBuilder() {
         )}
 
         {/* Right — the document card, then the two-up action row. */}
-        <div className="preview-col" style={{ position: 'sticky', top: 26 }}>
+        <div id="resume-document" tabIndex={-1} className="preview-col docs-document" style={{ position: 'sticky', top: 125 }}>
           <Card>
             <CardHeader
-              label="Document"
+              label="Live preview"
               right={
-                <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-                  {showPreview ? 'GENERATED' : 'DRAFT'}
-                </MicroLabel>
+                <span className="docs-actions">
+                  {showPreview && <CheckCircle2 size={16} />}
+                  {showPreview ? 'Generated' : 'PDF or DOCX'}
+                </span>
               }
             />
             {/* The form works on a phone; judging a page layout on one does
@@ -1345,18 +1374,18 @@ function ResumeBuilder() {
             <p className="wide-screen-note">
               This is roughly what will print. It is easier to judge on a wider screen.
             </p>
-            <div style={{ maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' }}>
-              <ResumeDocument data={resumeData} />
+            <div className="desk">
+              <div className="desk__page"><ResumeDocument data={resumeData} /></div>
             </div>
           </Card>
 
           {!showPreview && (
-            <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+            <div className="docs-actions">
               <Button onClick={handleGenerateResume} loading={loading} loadingLabel="Generating…">
                 Generate resume
               </Button>
               <Button variant="secondary" onClick={() => navigate('/ats-analyzer')}>
-                Run ATS check
+                Go to ATS check
               </Button>
             </div>
           )}

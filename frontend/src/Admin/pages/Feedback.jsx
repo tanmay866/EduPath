@@ -96,10 +96,10 @@ const Feedback = () => {
                   <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-ink)' }}>
                     {KIND_LABEL[item.kind] || item.kind}
                   </span>
-                  <span style={{ fontSize: 13.5, color: 'var(--color-text-3)' }}>{item.summary}</span>
+                  <span style={{ fontSize: 14, color: 'var(--color-text-3)' }}>{item.summary}</span>
                   {item.status !== 'new' && <Badge tone="muted">{item.status}</Badge>}
                 </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-text-4)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-4)' }}>
                   {when(item.createdAt)}
                 </span>
               </div>
@@ -114,10 +114,10 @@ const Feedback = () => {
                 <div style={{ marginTop: 12, padding: '12px 14px', background: 'var(--color-surface-active)' }}>
                   {CONTEXT_ORDER.filter(([key]) => item.context[key]).map(([key, label]) => (
                     <div key={key} style={{ display: 'flex', gap: 12, marginBottom: 4, flexWrap: 'wrap' }}>
-                      <MicroLabel size={10} tracking="0.12em" color="var(--color-text-4)" style={{ width: 110, flexShrink: 0 }}>
+                      <MicroLabel size={10} color="var(--color-text-4)" style={{ width: 110, flexShrink: 0 }}>
                         {label}
                       </MicroLabel>
-                      <span style={{ fontSize: 13.5, color: 'var(--color-text-2)', flex: 1, minWidth: 200 }}>
+                      <span style={{ fontSize: 14, color: 'var(--color-text-2)', flex: 1, minWidth: 200 }}>
                         {item.context[key]}
                       </span>
                     </div>
@@ -126,14 +126,14 @@ const Feedback = () => {
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 13, color: 'var(--color-text-4)' }}>
+                <span style={{ fontSize: 14, color: 'var(--color-text-4)' }}>
                   {item.from ? `${item.from.name || 'Someone'} · ${item.from.email}` : 'Account since deleted'}
                 </span>
                 <span style={{ flex: 1 }} />
                 {item.status !== 'actioned' && (
                   <Button
                     variant="secondary"
-                    style={{ padding: '7px 14px', fontSize: 13.5 }}
+                    style={{ padding: '7px 14px', fontSize: 14 }}
                     disabled={busyId === item._id}
                     onClick={() => setStatus(item._id, 'actioned')}
                   >

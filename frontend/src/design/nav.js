@@ -1,41 +1,39 @@
-/**
- * Navigation for the learner and admin shells.
- *
- * Defined once because §6 puts the sidebar in the shell rather than on each
- * screen — every learner page renders the same sections, and a nav item added
- * here appears everywhere without visiting ten files.
- */
-
+/** Top-level learner tabs. Only grouped pages need a second row. */
 export const learnerNav = [
+  { label: 'Today', to: '/assessment', exact: true, match: ['/assessment'] },
+  { label: 'Plan', to: '/roadmap/plan', match: ['/roadmap'] },
+  { label: 'Tests', to: '/assessment-hub', match: ['/assessment-hub', '/assessment/'] },
   {
-    label: 'Learn',
-    items: [
-      { to: '/assessment', label: 'Overview', end: true },
-      // The learner's own plan, not the public page about roadmaps —
-      // every other item here goes straight to its screen, and this one
-      // used to drop a signed-in learner onto marketing with the public
-      // navbar and make them click through.
-      { to: '/roadmap/plan', label: 'Roadmap' },
-      { to: '/job-fit', label: 'Job fit' },
-      { to: '/assessment-hub', label: 'Assessments' },
-    ],
-  },
-  {
-    label: 'Build',
-    items: [
+    label: 'Resume',
+    to: '/resume-builder',
+    match: ['/resume', '/ats-analyzer', '/portfolio-generator'],
+    children: [
       { to: '/resume-builder', label: 'Resume' },
       { to: '/ats-analyzer', label: 'ATS check' },
       { to: '/portfolio-generator', label: 'Portfolio' },
     ],
   },
+  { label: 'Job Fit', to: '/job-fit', exact: true, match: ['/job-fit'] },
+];
+
+const learnerSections = [
+  ...learnerNav,
   {
     label: 'Account',
-    items: [
+    to: '/profile',
+    match: ['/profile', '/settings'],
+    children: [
       { to: '/profile', label: 'Profile' },
       { to: '/settings', label: 'Settings' },
     ],
   },
 ];
+
+/** The nav item a path belongs to, or null outside the learner app. */
+export const activeSection = (pathname) =>
+  learnerSections.find(({ exact, match }) => (
+    exact ? match.includes(pathname) : match.some((prefix) => pathname.startsWith(prefix))
+  )) || null;
 
 export const adminNav = [
   // Exact match only — every other admin path sits under /admin.

@@ -23,7 +23,7 @@ const linkStyle = {
 const LegalConsent = ({ action, style }) => (
     <p
         style={{
-            fontSize: 13,
+            fontSize: 14,
             color: 'var(--color-text-4)',
             marginTop: 26,
             marginBottom: 0,

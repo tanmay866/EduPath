@@ -1,0 +1,72 @@
+.docs-heading { margin-bottom:24px }
+.docs-heading .shell__title { margin:0 0 9px; font-size:clamp(32px,3.4vw,45px); font-weight:500; letter-spacing:-.05em }
+.docs-heading p,.docs-muted { margin:0; color:var(--color-text-3); line-height:1.55 }
+.docs-upload { display:grid; justify-items:center; position:relative; gap:8px; border:1.5px dashed #aeb5b3; border-radius:12px; background:#fafbfb; text-align:center; padding:26px 14px; font-size:15px; overflow-wrap:anywhere }
+.docs-upload span { font-size:14px; color:var(--color-text-3) }
+.docs-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.docs-upload:hover,.docs-upload[data-ready=true] { background:#f1f8f4; border-color:#438164 }
+.docs-upload:focus-within { outline:2px solid var(--color-ink); outline-offset:3px }
+.docs-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.resume-jump { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:8px; border:1px solid var(--color-line); border-radius:12px; background:white }
+.resume-jump button { cursor:pointer; border:0; border-radius:7px; background:transparent; font:inherit; font-size:14px; padding:9px 11px; display:flex; align-items:center; gap:6px }
+.resume-jump button:hover,.resume-jump button:focus-visible { background:#eee }
+.resume-jump button:last-child { background:#171717; color:white; margin-left:auto }
+.resume-jump svg { color:#187252 }
+.resume-section,.docs-document,.ats-report { scroll-margin-top:135px; min-width:0 }
+.resume-section:focus-visible,.docs-document:focus-visible { outline:2px solid var(--color-ink) }
+.resume-section .docs-muted { padding:16px 24px 0; font-size:14px }
+.docs-document .desk__page { overflow-wrap:anywhere }
+.docs-document .desk { max-height:calc(100dvh - 300px); overflow:auto }
+.docs-document { display:flex; flex-direction:column; gap:12px }
+.docs-document .docs-actions { order:-1 }
+.docs-ats { display:grid; grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); align-items:start; gap:22px }
+.docs-ats[data-empty=true] .ats-report { order:2 }
+.docs-guide { list-style:none; margin:0; padding:0 24px }
+.docs-guide li { padding:22px 0; display:flex; gap:15px; align-items:flex-start }
+.docs-guide li + li { border-top:1px solid var(--color-line) }
+.docs-guide svg { flex:none; padding:10px; box-sizing:content-box; border-radius:12px; background:#f3f4f4 }
+.docs-guide p { margin:6px 0 0; font-size:15px }
+.docs-score { width:118px; aspect-ratio:1; display:grid; place-items:center; border-radius:50%; font-size:32px; font-weight:550; letter-spacing:-.05em; background:radial-gradient(closest-side, white 83%,transparent 85%),conic-gradient(var(--tone) var(--value),#eeeeef 0) }
+.docs-templates { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)) }
+.docs-choice { position:relative; background:white; border:1px solid var(--color-line); border-radius:14px; overflow:hidden }
+.docs-choice:hover,.docs-choice:focus-within { border-color:#777; box-shadow:0 4px 15px #00000009 }
+.docs-choice button { display:block; width:100%; padding:0; text-align:left; color:inherit; font:inherit; background:white; border:0; cursor:pointer }
+.docs-choice button::before { content:''; position:absolute; inset:0 }
+.docs-theme { overflow:hidden; height:147px; border-bottom:1px solid var(--color-line); pointer-events:none }
+.docs-theme > div { width:400%; transform:scale(.25); transform-origin:top left }
+.docs-theme-info { padding:16px; display:flex; justify-content:space-between; align-items:center; gap:10px }
+.docs-theme-info small { display:block; color:var(--color-text-3); margin-top:4px }
+.docs-steps,.docs-steps > div { flex-wrap:wrap; gap:6px }
+.docs-steps button[aria-current=step] { font-weight:600 }
+@media(max-width:960px){
+ .docs-ats,.stack-sm.docs-resume { grid-template-columns:minmax(0,1fr) !important }
+ .docs-resume .docs-document { position:static !important }
+ .docs-document .desk { max-height:65vh }
+ .resume-jump button { padding:7px 8px; font-size:13px }
+}
+
+.saved-sites { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr)); gap:22px }
+.saved-site { display:flex; flex-direction:column; max-width:460px; min-width:0; border:1px solid var(--color-line); border-radius:18px; overflow:hidden; background:white; box-shadow:0 2px 5px #15223706,0 8px 24px #15223705 }
+.saved-cover { height:155px; padding:23px 8% 0; overflow:hidden; background:radial-gradient(#cdd3dc .8px,transparent 1px) 0 0/12px 12px,#eef1f5; border-bottom:1px solid var(--color-line) }
+.saved-browser { background:white; border:1px solid #dce0e6; border-radius:9px; overflow:hidden; box-shadow:0 8px 24px #19233520 }
+.saved-dots { display:flex; gap:4px; padding:7px 10px; border-bottom:1px solid #eee }
+.saved-dots i { height:5px; width:5px; border-radius:50%; background:#ced3db }
+.saved-browser .docs-theme > div { width:250%; transform:scale(.4) }
+.saved-info { display:flex; flex-direction:column; flex:1; padding:20px 22px; overflow-wrap:anywhere }
+.saved-labels,.saved-meta,.saved-meta span,.saved-status,.saved-actions > *,.saved-site footer,.saved-site footer a,.saved-delete { display:flex; align-items:center; gap:7px }
+.saved-labels,.saved-site footer { justify-content:space-between }
+.saved-labels,.saved-meta { color:#60646c; font-size:14px }
+.saved-status { font-size:13px; padding:4px 10px; border-radius:30px; background:#f2f3f5 }
+.saved-status[data-live=true] { background:#e9f7ee; color:#13623f }
+.saved-status::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor }
+.saved-info h2 { font-size:23px; line-height:1.25; letter-spacing:-.035em; font-weight:550; margin:15px 0 0 }
+.saved-info p { color:var(--color-text-3); margin:4px 0 0 }
+.saved-meta { margin-top:auto; padding:19px 0; gap:20px; flex-wrap:wrap }
+.saved-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.saved-actions > *,.saved-delete { color:inherit; font:inherit; font-size:14px; font-weight:500; justify-content:center; cursor:pointer; min-height:42px; border-radius:9px; background:white; border:1px solid #d8dade }
+.saved-actions a { color:white; background:#191919; border-color:#191919 }
+.saved-actions a:hover { text-decoration:none; background:#333 }
+.saved-actions button:hover { background:#f5f6f7 }
+.saved-site footer { border-top:1px solid var(--color-line); padding:8px 14px 8px 22px; font-size:14px }
+.saved-delete { border:none; width:42px; color:#a33332 }
+.saved-delete:hover { background:#fff1f0 }

@@ -8,9 +8,10 @@ import {
 } from '../templates';
 import {
   LearnerShell, Card, CardHeader, Button, Field, Input, Toggle, InlineMessage,
-  MicroLabel, Badge, RuledGrid, RuledCell, Loading, Empty, type, formatPhone, PhoneInput,
+  MicroLabel, Loading, Empty, type, formatPhone, PhoneInput,
 } from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import { DocumentHeading, ResumeUpload } from './DocumentTools';
+import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Trash2 } from 'lucide-react';
 
 const TEMPLATES_MAP = {
   editorial: TemplateEditorial,
@@ -25,6 +26,12 @@ const TEMPLATES_MAP = {
 // themselves stay colourful, since a template is the user's own site.
 // Editorial leads the list and is the default: it is the published portfolio
 // the spec describes, and the ten themes remain for anyone who wants one.
+const exampleProfile = {
+  name: 'Your Name', title: 'Software Engineer',
+  about: 'I build accessible web applications and tools for developers.',
+  skills: ['React', 'Python', 'SQL'], projects: [], education: [], experience: [],
+  achievements: [], certifications: [],
+};
 const TEMPLATE_META = [
   { key: 'editorial', name: 'Editorial', desc: 'The EduPath house style' },
   { key: 'template1', name: 'Ocean Blue', desc: 'Professional blue' },
@@ -50,7 +57,6 @@ function PortfolioGenerator() {
 
   // Portfolio data
   const [resumeFile, setResumeFile] = useState(null);
-  const [resumeParsed, setResumeParsed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -73,6 +79,7 @@ function PortfolioGenerator() {
   // My Portfolios
   const [myPortfolios, setMyPortfolios] = useState([]);
   const [loadingPortfolios, setLoadingPortfolios] = useState(true);
+  const [choosingTheme, setChoosingTheme] = useState(false);
   const [liveOnly, setLiveOnly] = useState(false);
 
   // The skill input used to be read straight off the DOM node; it is state now
@@ -105,12 +112,15 @@ function PortfolioGenerator() {
     fetchMyPortfolios();
   }, [navigate, token, fetchMyPortfolios]);
 
+  useEffect(() => {
+    if (view === 'create') window.scrollTo(0, 0);
+  }, [view, currentStep]);
+
   // ────── Resume Upload ──────
-  const handleResumeUpload = async (e) => {
-    const file = e.target.files[0];
+  const handleResumeUpload = async (file) => {
     if (!file) return;
     const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'];
-    if (!validTypes.includes(file.type)) { setError('Please upload a PDF or DOCX file'); return; }
+    if (!validTypes.includes(file.type)) { setError('Please upload a PDF, DOC or DOCX file'); return; }
     if (file.size > 10 * 1024 * 1024) { setError('File size must be less than 10MB'); return; }
 
     setResumeFile(file);
@@ -136,8 +146,7 @@ function PortfolioGenerator() {
           certifications: result.data.certifications || [],
           achievements: result.data.achievements || []
         }));
-        setResumeParsed(true);
-        setTimeout(() => setCurrentStep(2), 800);
+        setCurrentStep(2);
       } else {
         setError(result.message || 'Failed to parse resume');
       }
@@ -251,22 +260,27 @@ function PortfolioGenerator() {
     }
   };
 
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      setError('Could not copy the link. Open the site and copy its address instead.');
+      return;
+    }
     setCopied(label);
     setTimeout(() => setCopied(''), 2000);
   };
 
-  const handleCreateNew = () => {
+  const handleCreateNew = (theme = 'editorial') => {
     setPortfolioData({
       name: '', title: '', email: '', phone: '', location: '', about: '',
       github: '', linkedin: '', portfolio: '', profilePhoto: '',
       experience: [], education: [], skills: [], projects: [],
       certifications: [], achievements: []
     });
-    setSelectedTemplate('editorial');
+    setChoosingTheme(false);
+    setSelectedTemplate(theme);
     setResumeFile(null);
-    setResumeParsed(false);
     setPortfolioLink('');
     setVercelUrl('');
     setDeployedPortfolio(null);
@@ -276,15 +290,12 @@ function PortfolioGenerator() {
     setSuccessMsg('');
   };
 
-  const shell = (title, children, headerNote) => (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Build"
-      title={title}
-      note={headerNote ?? sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
+  const shell = (title, children) => (
+    <LearnerShell heading={<DocumentHeading title={title}>
+      {view === 'home' ? 'Turn your resume and projects into a shareable website. Start with a theme or manage your existing sites.'
+        : view === 'deployed' ? 'Your EduPath link is ready to share.'
+          : ['Import a resume or enter your details manually.', 'Review what visitors will see. Remove any contact details you want to keep private.', 'Preview your site before publishing it on EduPath.'][currentStep - 1]}
+    </DocumentHeading>}>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {successMsg && <InlineMessage tone="success">{successMsg}</InlineMessage>}
       {children}
@@ -300,46 +311,55 @@ function PortfolioGenerator() {
 
     return shell('Portfolio', (
       <>
-        {/* Status bar — spec §7: a 16px/600 line and a count left, a toggle and
-            a primary right. */}
-        <Card style={{ padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)' }}>
-              {myPortfolios.length === 0
-                ? 'No portfolio yet'
-                : liveCount > 0
-                  ? `${liveCount} live on Vercel`
-                  : 'Saved, not yet deployed'}
+        {myPortfolios.length > 0 && (
+          <Card className="docs-actions" style={{ padding: 22, justifyContent: 'space-between' }}>
+            <div>
+              <strong>{myPortfolios.length} saved · {liveCount} deployed to Vercel</strong>
+              <p className="docs-muted">{myPortfolios.reduce((sum, p) => sum + (p.views || 0), 0)} total views</p>
             </div>
-            <div style={{ fontSize: 14.5, color: 'var(--color-text-3)', marginTop: 4 }}>
-              {`${myPortfolios.length} portfolio${myPortfolios.length === 1 ? '' : 's'} · `}
-              {`${myPortfolios.reduce((s, p) => s + (p.views || 0), 0)} views`}
+            <div className="docs-actions">
+              {!choosingTheme && <><span>Vercel only</span>
+              <Toggle checked={liveOnly} onChange={setLiveOnly} label="Show only portfolios on Vercel" /></>}
+              <Button onClick={() => setChoosingTheme(value => !value)}>
+                {choosingTheme ? 'Back to my portfolios' : 'New portfolio'}
+              </Button>
             </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">Live only</MicroLabel>
-              <Toggle checked={liveOnly} onChange={setLiveOnly} label="Show only live portfolios" />
-            </div>
-            <Button onClick={handleCreateNew}>New portfolio</Button>
-          </div>
-        </Card>
+          </Card>
+        )}
 
         {loadingPortfolios ? (
           <Card><Loading /></Card>
-        ) : myPortfolios.length === 0 ? (
-          <Card>
-            <Empty action={<Button onClick={handleCreateNew}>Create your first</Button>}>
-              Upload a resume and EduPath builds a portfolio site from it.
-            </Empty>
-          </Card>
+        ) : choosingTheme || myPortfolios.length === 0 ? (
+          <>
+            <div className="docs-actions" style={{ justifyContent: 'space-between' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 22 }}>Choose a starting theme</h2>
+                <p className="docs-muted">Choose a layout, add your details and preview the full site before publishing.</p>
+              </div>
+              <Button onClick={() => handleCreateNew()}>Start with Editorial</Button>
+            </div>
+            <div className="docs-templates">
+              {TEMPLATE_META.map(theme => {
+                const Sample = TEMPLATES_MAP[theme.key];
+                return (
+                  <div className="docs-choice" key={theme.key}>
+                    <div className="docs-theme" aria-hidden="true" inert>
+                      <div className="document-theme"><Sample data={exampleProfile} /></div>
+                    </div>
+                    <button type="button" onClick={() => handleCreateNew(theme.key)}>
+                      <span className="docs-theme-info"><span>{theme.name}<small>{theme.desc}</small></span><ArrowUpRight size={18} /></span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         ) : visible.length === 0 ? (
           <Card>
             <Empty>None of your portfolios are deployed to Vercel yet.</Empty>
           </Card>
         ) : (
-          <RuledGrid columns={3}>
+          <div className="saved-sites">
             {visible.map((p) => {
               const tmpl = TEMPLATE_META.find((t) => t.key === p.template) || TEMPLATE_META[0];
               const live = Boolean(p.vercelDeployment?.url);
@@ -347,65 +367,55 @@ function PortfolioGenerator() {
                 ? `${window.location.origin}/${p.username}`
                 : `${window.location.origin}/p/${p.portfolioId}`;
 
+              const Theme = TEMPLATES_MAP[tmpl.key];
+              const name = p.personalInfo?.name || 'Untitled portfolio';
+              const isCopied = copied === p.portfolioId;
               return (
-                <RuledCell key={p.portfolioId} style={{ padding: 22, display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                    <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">{tmpl.name}</MicroLabel>
-                    <Badge tone={live ? 'green' : 'muted'}>{live ? 'LIVE' : 'DRAFT'}</Badge>
+                <article className="saved-site" key={p.portfolioId}>
+                  <div className="saved-cover" aria-hidden="true" inert>
+                    <div className="saved-browser">
+                      <div className="saved-dots"><i /><i /><i /></div>
+                      <div className="docs-theme">
+                        <div className="document-theme"><Theme data={{
+                          name, title: p.personalInfo?.title, about: p.personalInfo?.about,
+                          skills: p.skills || [], education: [], projects: [], experience: [],
+                          achievements: [], certifications: [],
+                        }} /></div>
+                      </div>
+                    </div>
                   </div>
-
-                  <div
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 23,
-                      fontWeight: 400,
-                      letterSpacing: '-0.015em',
-                      lineHeight: 1.2,
-                      color: 'var(--color-ink)',
-                      marginTop: 14,
-                    }}
-                  >
-                    {p.personalInfo?.name || 'Unnamed'}
+                  <div className="saved-info">
+                    <div className="saved-labels">
+                      <span>{tmpl.name}</span>
+                      <span className="saved-status" data-live={live}>{live ? 'On Vercel' : 'EduPath only'}</span>
+                    </div>
+                    <h2>{name}</h2>
+                    {p.personalInfo?.title && <p>{p.personalInfo.title}</p>}
+                    <div className="saved-meta">
+                      <span><Eye size={16} />{p.views || 0} {p.views === 1 ? 'view' : 'views'}</span>
+                      {p.createdAt && <span><CalendarDays size={15} />{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>}
+                    </div>
+                    <div className="saved-actions">
+                      <a href={publicUrl} target="_blank" rel="noopener noreferrer">View site <ArrowUpRight size={16} /></a>
+                      <button type="button" onClick={() => copyToClipboard(publicUrl, p.portfolioId)} aria-live="polite">
+                        {isCopied ? <Check size={16} /> : <Copy size={16} />}{isCopied ? 'Copied' : 'Copy link'}
+                      </button>
+                    </div>
                   </div>
-
-                  <p style={{ fontSize: 14, color: 'var(--color-text-2)', lineHeight: 1.5, margin: '8px 0 0', minHeight: 62 }}>
-                    {p.personalInfo?.title || 'No job title set.'}
-                  </p>
-
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-4)', marginTop: 4 }}>
-                    {`${p.views || 0} VIEWS · ${new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 18 }}>
+                  <footer>
                     {live ? (
-                      <Button
-                        variant="secondary"
-                        style={{ padding: '9px 16px', fontSize: 13.5 }}
-                        onClick={() => window.open(p.vercelDeployment.url, '_blank', 'noopener')}
-                      >
-                        Vercel URL
-                      </Button>
+                      <a href={p.vercelDeployment.url} target="_blank" rel="noopener noreferrer">View on Vercel <ArrowUpRight size={15} /></a>
                     ) : (
-                      <Button
-                        style={{ padding: '9px 16px', fontSize: 13.5 }}
-                        onClick={() => handleDeployToVercel(p.portfolioId)}
-                        loading={vercelDeploying}
-                        loadingLabel="Deploying…"
-                      >
-                        Publish
-                      </Button>
+                      <Button variant="quiet" onClick={() => handleDeployToVercel(p.portfolioId)} loading={vercelDeploying} loadingLabel="Deploying…">Deploy to Vercel</Button>
                     )}
-
-                    <Button variant="quiet" onClick={() => window.open(publicUrl, '_blank', 'noopener')}>Visit</Button>
-                    <Button variant="quiet" onClick={() => copyToClipboard(publicUrl, p.portfolioId)}>
-                      {copied === p.portfolioId ? 'Copied' : 'Copy link'}
-                    </Button>
-                    <Button variant="quietClay" onClick={() => handleDeletePortfolio(p.portfolioId)}>Delete</Button>
-                  </div>
-                </RuledCell>
+                    <button type="button" className="saved-delete" aria-label={`Delete portfolio ${name}`} title="Delete portfolio" onClick={() => handleDeletePortfolio(p.portfolioId)}>
+                      <Trash2 size={17} />
+                    </button>
+                  </footer>
+                </article>
               );
             })}
-          </RuledGrid>
+          </div>
         )}
       </>
     ));
@@ -417,7 +427,7 @@ function PortfolioGenerator() {
   if (view === 'deployed') {
     const LinkRow = ({ label, url, copyKey }) => (
       <div style={{ padding: '16px 22px', borderBottom: '1px solid var(--color-line-soft)' }}>
-        <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+        <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
           {label}
         </MicroLabel>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
@@ -425,7 +435,7 @@ function PortfolioGenerator() {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-ink)', wordBreak: 'break-all' }}
+            style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-ink)', wordBreak: 'break-all' }}
           >
             {url}
           </a>
@@ -486,7 +496,7 @@ function PortfolioGenerator() {
     <>
       {/* Step indicator — the §5 segmented filter, since a step is just a
           selection whose later options are not reachable yet. */}
-      <Card style={{ padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+      <Card className="docs-steps" style={{ padding: '13px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
         <div style={{ display: 'flex' }}>
           {stepLabels.map((label, i) => {
             const step = i + 1;
@@ -497,10 +507,11 @@ function PortfolioGenerator() {
                 key={label}
                 type="button"
                 onClick={() => reachable && setCurrentStep(step)}
-                disabled={!reachable && !selected}
+                aria-current={selected ? "step" : undefined}
+                disabled={loading || (!reachable && !selected)}
                 style={{
                   padding: '8px 14px',
-                  fontSize: 13,
+                  fontSize: 14,
                   fontFamily: 'var(--font-sans)',
                   border: '1px solid var(--color-line)',
                   marginLeft: i === 0 ? 0 : -1,
@@ -511,7 +522,7 @@ function PortfolioGenerator() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, marginRight: 9, opacity: 0.75 }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, marginRight: 9, opacity: 0.75 }}>
                   {String(step).padStart(2, '0')}
                 </span>
                 {label}
@@ -520,48 +531,26 @@ function PortfolioGenerator() {
           })}
         </div>
 
-        <Button variant="quiet" onClick={() => setView('home')}>Cancel</Button>
+        <Button variant="quiet" disabled={loading} onClick={() => setView('home')}>Cancel</Button>
       </Card>
 
       {/* ── Step 1: upload ── */}
       {currentStep === 1 && (
         <Card>
-          <CardHeader label="Upload resume" />
+          <CardHeader label={`Import resume · ${TEMPLATE_META.find(t => t.key === selectedTemplate)?.name} theme`} />
           <div style={{ padding: '26px 24px' }}>
             <p style={{ ...type.body, margin: '0 0 20px' }}>
               EduPath reads your resume and fills in the portfolio for you. You can correct
               anything it gets wrong on the next step.
             </p>
 
-            <label
-              style={{
-                display: 'block',
-                padding: '40px 20px',
-                border: '1px solid var(--color-line-input)',
-                background: '#fff',
-                cursor: loading ? 'wait' : 'pointer',
-                textAlign: 'center',
-              }}
-            >
-              <input type="file" accept=".pdf,.doc,.docx" onChange={handleResumeUpload} disabled={loading} style={{ display: 'none' }} />
-              <span style={{ fontSize: 15.5, color: resumeFile ? 'var(--color-ink)' : 'var(--color-text-2)', display: 'block' }}>
-                {resumeFile ? resumeFile.name : 'Choose a file, or drop one here'}
-              </span>
-              <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-4)', marginTop: 8 }}>
-                PDF · DOC · DOCX · UP TO 10MB
-              </span>
-            </label>
-
+            <ResumeUpload file={resumeFile} onSelect={handleResumeUpload} disabled={loading} />
             {loading && <Loading label="Reading your resume" />}
-            {resumeParsed && !loading && (
-              <div style={{ marginTop: 16 }}>
-                <InlineMessage tone="success">Resume read. Taking you to the details…</InlineMessage>
-              </div>
-            )}
+
           </div>
 
           <div style={{ padding: '18px 24px', borderTop: '1px solid var(--color-line)' }}>
-            <Button variant="quiet" onClick={() => setCurrentStep(2)}>Skip — I will fill it in myself</Button>
+            <Button variant="secondary" disabled={loading} onClick={() => { setError(''); setCurrentStep(2); }}>Enter details manually</Button>
           </div>
         </Card>
       )}
@@ -587,7 +576,7 @@ function PortfolioGenerator() {
                 {portfolioData.profilePhoto ? (
                   <img src={portfolioData.profilePhoto} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
-                  <MicroLabel size={10} tracking="0.13em" color="var(--color-text-4)">None</MicroLabel>
+                  <MicroLabel size={10} color="var(--color-text-4)">None</MicroLabel>
                 )}
               </div>
 
@@ -613,7 +602,7 @@ function PortfolioGenerator() {
                   <span style={{ fontSize: 14.5, color: 'var(--color-text-2)' }}>
                     {portfolioData.profilePhoto ? 'Choose a different photo' : 'Choose or drop a photo'}
                   </span>
-                  <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-4)', marginTop: 6 }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-4)', marginTop: 6 }}>
                     JPG · PNG · WEBP · UP TO 5MB
                   </span>
                 </label>
@@ -708,7 +697,7 @@ function PortfolioGenerator() {
                     title="Remove"
                     style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 11.5,
+                      fontSize: 14,
                       padding: '5px 9px',
                       border: '1px solid var(--color-line-btn)',
                       background: '#fff',
@@ -837,21 +826,27 @@ function PortfolioGenerator() {
             <CardHeader
               label="Templates"
               right={
-                <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-                  {`${TEMPLATE_META.length} THEMES`}
+                <MicroLabel size={10.5} color="var(--color-text-4)">
+                  {`${TEMPLATE_META.length} themes`}
                 </MicroLabel>
               }
             />
             {TEMPLATE_META.map((tmpl, i) => {
               const isSelected = selectedTemplate === tmpl.key;
               return (
-                <div
+                <button
                   key={tmpl.key}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedTemplate(tmpl.key)}
                   style={{
                     padding: '14px 20px',
+                    border: 'none',
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    font: 'inherit',
                     borderBottom: i === TEMPLATE_META.length - 1 ? 'none' : '1px solid var(--color-line-soft)',
-                    borderLeft: `3px solid ${isSelected ? 'var(--color-clay)' : 'transparent'}`,
                     background: isSelected ? 'var(--color-surface-active)' : 'transparent',
                     cursor: 'pointer',
                     transition: 'background-color 120ms ease',
@@ -860,8 +855,8 @@ function PortfolioGenerator() {
                   <div style={{ fontSize: 15, fontWeight: isSelected ? 600 : 400, color: 'var(--color-ink)' }}>
                     {tmpl.name}
                   </div>
-                  <div style={{ fontSize: 13.5, color: 'var(--color-text-3)', marginTop: 3 }}>{tmpl.desc}</div>
-                </div>
+                  <div style={{ fontSize: 14, color: 'var(--color-text-3)', marginTop: 3 }}>{tmpl.desc}</div>
+                </button>
               );
             })}
           </Card>
@@ -875,14 +870,14 @@ function PortfolioGenerator() {
               {/* The template itself is the user's site, not EduPath chrome, so it
                   keeps its own colours inside this frame. */}
               <p className="wide-screen-note">
-                This is your published site at desktop width. It is easier to judge on a wider screen.
+                This is a preview of your site. It is easier to judge on a wider screen.
               </p>
               <div style={{ maxHeight: 560, overflowY: 'auto', borderTop: '1px solid var(--color-line)' }}>
                 {(() => {
                   const TemplateComp = TEMPLATES_MAP[selectedTemplate] || TemplateEditorial;
                   // The country code is put back here rather than in each of
                   // the eleven templates, which all just print `data.phone`.
-                  return <TemplateComp data={{ ...portfolioData, phone: formatPhone(portfolioData.phone) }} />;
+                  return <div className="document-theme"><TemplateComp data={{ ...portfolioData, phone: formatPhone(portfolioData.phone) }} /></div>;
                 })()}
               </div>
             </Card>
@@ -912,8 +907,7 @@ const TEXTAREA = {
   color: 'var(--color-ink)',
   background: '#fff',
   border: '1px solid var(--color-line-input)',
-  borderRadius: 0,
-  outline: 'none',
+  borderRadius: 8,
   resize: 'vertical',
 };
 
@@ -938,7 +932,7 @@ function Entry({ ordinal, onRemove, children }) {
   return (
     <div style={{ borderTop: ordinal > 1 ? '1px solid var(--color-line-soft)' : 'none', paddingTop: ordinal > 1 ? 20 : 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <MicroLabel size={10.5} tracking="0.13em" color="var(--color-clay)">
+        <MicroLabel size={10.5} color="var(--color-clay)">
           {String(ordinal).padStart(2, '0')}
         </MicroLabel>
         {onRemove && <Button variant="quiet" onClick={onRemove}>Remove</Button>}

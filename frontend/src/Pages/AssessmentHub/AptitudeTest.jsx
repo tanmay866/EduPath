@@ -1,46 +1,36 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ConfigureStage, InstructionsStage, QuizStage, ResultStage, LoadingStage,
-} from './components/QuizStages';
+import { QuizStage, ResultStage, LoadingStage } from './components/QuizStages';
+import { TestSetup, QuestionCount } from './components/TestSetup';
+import { timedSummary } from './components/setup';
 import { savePracticeResult } from '../Services/practiceResultService';
 
 
 /**
- * Aptitude test — logical reasoning drawn from a public question bank, run
- * through the shared four-stage flow in components/QuizStages.
+ * Aptitude test: logical reasoning drawn from a public question bank. The
+ * bank has one level and takes no difficulty, so none is offered.
  */
 const SCREEN = {
   label: 'Aptitude',
-  title: 'Reasoning under a clock.',
-  intro:
-    'Questions come from a public aptitude bank rather than being generated, so the difficulty is fixed and the same set can come round again. It measures how you think, not what you have memorised.',
-  difficulties: [
-    { value: 'beginner', label: 'Beginner' },
-    { value: 'intermediate', label: 'Intermediate' },
-    { value: 'advanced', label: 'Advanced' },
-  ],
-  rules: [
-    'You get one minute per question. When the clock runs out the test submits itself.',
-    'You can move back and forth and change any answer until you submit.',
-    'Unanswered questions count as wrong, so guess rather than leave one blank.',
+  title: 'Aptitude test',
+  intro: 'Logic and number questions, against the clock. It checks how you think, not what you have memorised.',
+  about: [
+    ['One minute per question', 'The test hands itself in when the time runs out.'],
+    ['Change your mind freely', 'Go back and change any answer until you submit.'],
+    ['Never leave a blank', 'An unanswered question counts as wrong, so guess.'],
   ],
 };
 
 const AptitudeTest = () => {
   const navigate = useNavigate();
 
-  // Quiz stages: 'configure', 'instructions', 'quiz', 'result'
+  // Quiz stages: 'configure', 'quiz', 'result'
   const [stage, setStage] = useState('configure');
 
   // Quiz configuration
   const [quizConfig, setQuizConfig] = useState({
-    difficulty: 'beginner',
     questionCount: 5
   });
-
-  // Terms agreement
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   // Quiz state
   const [questions, setQuestions] = useState([]);
@@ -93,7 +83,7 @@ const AptitudeTest = () => {
       return true;
     } catch (err) {
       console.error('Error fetching questions:', err);
-      setError('Failed to load questions. Please try again.');
+      setError('We could not load the questions. Check your connection and try again.');
       return false;
     } finally {
       setLoading(false);
@@ -102,11 +92,6 @@ const AptitudeTest = () => {
 
   // Handle starting the quiz
   const handleStartQuiz = async () => {
-    if (!agreedToTerms) {
-      setError('Please confirm you have read the rules');
-      return;
-    }
-
     setLoading(true);
     const success = await fetchQuestions(quizConfig.questionCount);
 
@@ -173,6 +158,8 @@ const AptitudeTest = () => {
 
     const resultData = { total, correct, wrong, unanswered, percentage, timeTaken };
     setResult(resultData);
+    // Still open if the clock ran out while it was asking.
+    setShowSubmitModal(false);
     setStage('result');
 
     // Fire-and-forget: the result is already on screen regardless of
@@ -185,11 +172,10 @@ const AptitudeTest = () => {
     });
     savePracticeResult({
       type: 'aptitude',
-      difficulty: quizConfig.difficulty,
       review: reviewData,
       ...resultData,
     }).catch((err) => console.error('Failed to save aptitude result:', err));
-  }, [questions, answers, startTime, quizConfig.difficulty]);
+  }, [questions, answers, startTime]);
 
   const handleTimeUp = useCallback(() => {
     calculateResult();
@@ -233,7 +219,6 @@ const AptitudeTest = () => {
     setCurrentQuestionIndex(0);
     setSelectedAnswer(null);
     setResult(null);
-    setAgreedToTerms(false);
     setTimer(0);
     setStartTime(null);
   };
@@ -260,40 +245,25 @@ const AptitudeTest = () => {
 
   if (stage === 'configure') {
     return (
-      <ConfigureStage
-        label={SCREEN.label}
+      <TestSetup
+        art="aptitude"
         title={SCREEN.title}
         intro={SCREEN.intro}
-        difficulties={SCREEN.difficulties}
-        difficulty={quizConfig.difficulty}
-        onDifficultyChange={(v) => setQuizConfig({ ...quizConfig, difficulty: v })}
-        questionCount={quizConfig.questionCount}
-        onQuestionCountChange={(v) => setQuizConfig({ ...quizConfig, questionCount: v })}
-        loading={loading}
+        about={SCREEN.about}
+        resultsPath="/assessment-hub/aptitude/results"
+        summary={timedSummary(quizConfig.questionCount)}
+        marks={quizConfig.questionCount}
         error={error}
-        onStart={() => { setError(null); setStage('instructions'); }}
-        onBack={() => navigate('/assessment-hub')}
-      />
-    );
-  }
-
-  if (stage === 'instructions') {
-    return (
-      <InstructionsStage
-        label={SCREEN.label}
-        title="Before you begin"
-        facts={[
-          { label: 'Questions', value: quizConfig.questionCount },
-          { label: 'Time', value: `${quizConfig.questionCount} min` },
-          { label: 'Pass mark', value: '70%' },
-        ]}
-        rules={SCREEN.rules}
-        agreed={agreedToTerms}
-        onAgreedChange={setAgreedToTerms}
-        onBegin={handleStartQuiz}
-        onBack={() => setStage('configure')}
         loading={loading}
-      />
+        loadingLabel="Loading questions…"
+        onStart={handleStartQuiz}
+      >
+        <QuestionCount
+          hint="More questions take longer and give a steadier score."
+          value={quizConfig.questionCount}
+          onChange={(questionCount) => setQuizConfig({ ...quizConfig, questionCount })}
+        />
+      </TestSetup>
     );
   }
 

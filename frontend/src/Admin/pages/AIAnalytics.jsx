@@ -51,8 +51,8 @@ const AIAnalytics = () => {
             label="Most requested tracks"
             right={
               roles.length > 0 && (
-                <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-                  {`PEAK ${peak}`}
+                <MicroLabel size={10.5} color="var(--color-text-4)">
+                  {`Peak ${peak}`}
                 </MicroLabel>
               )
             }

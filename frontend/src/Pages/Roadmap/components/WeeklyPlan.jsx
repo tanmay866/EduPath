@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Card, CardHeader, CardFooterNote, MicroLabel, StatusBox, InlineMessage } from '../../../design';
+import { Button, InlineMessage } from '../../../design';
 import TaskRow from './TaskRow';
-import { completedSkillNames, isWeekDone as weekIsDone, doneWeekCount } from '../weekProgress';
+import { currentWeek as findCurrentWeek, completedSkillNames, isWeekDone as weekIsDone, doneWeekCount } from '../weekProgress';
 import { useWeekTicks } from '../useWeekTicks';
 
 /**
@@ -21,149 +21,77 @@ import { useWeekTicks } from '../useWeekTicks';
  * generated before ticking existed have no ticks, and reading those as
  * untouched would have quietly un-completed work already finished.
  */
+const WEEKS_AHEAD = 4;
+
 const WeeklyPlan = ({ weeks = [], skills = [] }) => {
   const [open, setOpen] = useState(null);
+  const [showAll, setShowAll] = useState(false);
+  const [first] = useState(() => Math.max(0, weeks.indexOf(findCurrentWeek(weeks, skills))));
   const { ticksByWeek, ticksOf, toggle, error: saveError } = useWeekTicks();
 
   // Roadmaps generated before this was surfaced may have no weekly plan.
   if (!weeks.length) return null;
 
   const doneSkills = completedSkillNames(skills);
-  const ticksFor = ticksOf;
   const isWeekDone = (week) => weekIsDone(week, doneSkills, ticksByWeek);
-  const toggleTask = toggle;
 
   const currentWeek = weeks.find((w) => !isWeekDone(w))?.week_number ?? null;
   const doneCount = doneWeekCount(weeks, skills, ticksByWeek);
 
+  // Fixed when the list first shows, so finishing a week does not pull the
+  // row out from under the person who just ticked it.
+  // The next few weeks are the ones worth reading; the rest is a click away.
+  const shown = showAll ? weeks : weeks.slice(first, first + WEEKS_AHEAD);
+
   return (
-    <Card>
-      <CardHeader
-        label="Plan by week"
-        right={
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-            {`${doneCount} / ${weeks.length} WEEKS DONE`}
-          </MicroLabel>
-        }
-      />
+    <section className="panel">
+      <div className="panel__head" style={{ borderBottom: 0 }}><h2>Week by week</h2><span className="soft">{`${doneCount} of ${weeks.length} done`}</span></div>
 
-      {weeks.map((week, i) => {
-        const done = isWeekDone(week);
-        const current = week.week_number === currentWeek;
-        const statusKey = done ? 'done' : current ? 'current' : 'future';
-        const isOpen = open === week.week_number;
-        const tasks = week.tasks || [];
-        const weekTicks = ticksFor(week);
-        const covers = (week.skills || []).join(', ');
+      <ol className="weeks">
+        {shown.map((week, i) => {
+          const isOpen = open === week.week_number;
+          const tasks = week.tasks || [];
+          const weekTicks = ticksOf(week);
+          const state = isWeekDone(week) ? 'Done' : week.week_number === currentWeek ? 'This week' : '';
+          const id = `week-${week.week_number}`;
 
-        return (
-          <div
-            key={week.week_number ?? i}
-            style={{
-              borderLeft: `3px solid ${done ? 'var(--color-green)' : current ? 'var(--color-amber)' : 'var(--color-line)'}`,
-              borderBottom: i === weeks.length - 1 ? 'none' : '1px solid var(--color-line-soft)',
-            }}
-          >
-            <div
-              onClick={() => setOpen(isOpen ? null : week.week_number)}
-              style={{
-                padding: '14px 20px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 16,
-                background: current ? 'var(--color-surface-current)' : 'transparent',
-                cursor: 'pointer',
-                transition: 'background-color 120ms ease',
-              }}
-            >
-              <StatusBox status={statusKey} />
-
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11.5,
-                  color: 'var(--color-text-4)',
-                  width: 30,
-                  flexShrink: 0,
-                }}
+          return (
+            <li key={week.week_number ?? i}>
+              <button
+                type="button"
+                className="weeks__row"
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? id : undefined}
+                onClick={() => setOpen(isOpen ? null : week.week_number)}
               >
-                {`W${week.week_number}`}
-              </span>
+                <span>{`Week ${week.week_number}`}</span>
+                <b>{(week.skills || []).join(', ') || 'No skill scheduled'}</b>
+                <small>{state || `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`}</small>
+              </button>
 
-              <span
-                style={{
-                  flex: 1,
-                  fontSize: 15,
-                  fontWeight: current ? 600 : 400,
-                  color: done ? 'var(--color-text-2)' : 'var(--color-ink)',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {covers || 'No skill scheduled'}
-              </span>
-
-              {week.estimated_hours ? (
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-4)', flexShrink: 0 }}>
-                  {`${week.estimated_hours}h`}
-                </span>
-              ) : null}
-
-              <MicroLabel size={10} tracking="0.1em" color="var(--color-text-4)" style={{ flexShrink: 0 }}>
-                {isOpen
-                  ? 'Hide'
-                  : weekTicks.size
-                    ? `${weekTicks.size} / ${tasks.length} DONE`
-                    : `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`}
-              </MicroLabel>
-            </div>
-
-            {isOpen && (
-              <div style={{ padding: '4px 20px 20px 52px', background: current ? 'var(--color-surface-current)' : 'transparent' }}>
-                {tasks.map((task, t) => (
-                  <TaskRow
-                    key={t}
-                    task={task}
-                    first={t === 0}
-                    ticked={weekTicks.has(t)}
-                    onToggle={() => toggleTask(week, t)}
-                  />
-                ))}
-
-                {week.mini_project?.title && (
-                  <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--color-line-soft)' }}>
-                    <MicroLabel size={10} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 6 }}>
-                      Mini project
-                    </MicroLabel>
-                    <div style={{ fontSize: 14.5, color: 'var(--color-ink)' }}>{week.mini_project.title}</div>
-                    {week.mini_project.description && (
-                      <p style={{ fontSize: 13.5, color: 'var(--color-text-3)', lineHeight: 1.5, margin: '5px 0 0' }}>
-                        {week.mini_project.description}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {saveError && (
-
-
-        <InlineMessage tone="error" style={{ margin: '0 20px 16px' }}>{saveError}</InlineMessage>
-
-
+              {isOpen && (
+                <div id={id} className="weeks__detail">
+                  {tasks.map((task, t) => (
+                    <TaskRow key={t} task={task} ticked={weekTicks.has(t)} onToggle={() => toggle(week, t)} />
+                  ))}
+                  {week.mini_project?.title && (
+                    <p><b>Mini project</b><br />{week.mini_project.title}</p>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {weeks.length > WEEKS_AHEAD && (
+        <div style={{ padding: '10px 20px', borderTop: '1px solid var(--color-line)' }}>
+          <Button variant="quiet" onClick={() => setShowAll((all) => !all)}>
+            {showAll ? 'Show fewer weeks' : `Show all ${weeks.length} weeks`}
+          </Button>
+        </div>
       )}
-
-
-      <CardFooterNote>
-        A week is marked done once every skill it covers is complete.
-      </CardFooterNote>
-    </Card>
+      <InlineMessage tone="error">{saveError}</InlineMessage>
+    </section>
   );
 };
 

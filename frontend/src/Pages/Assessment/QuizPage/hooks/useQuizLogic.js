@@ -1,4 +1,5 @@
-import { toast } from "react-toastify";
+import { useRef } from 'react';
+import { toast } from '../../../../design/toast';
 import { submitQuiz } from "../../../Services/assessmentService";
 
 export const useQuizLogic = ({
@@ -13,6 +14,11 @@ export const useQuizLogic = ({
   setShowSubmitModal,
   navigate,
 }) => {
+  // One request at a time, and one automatic hand-in: the clock's effect runs
+  // again on every render while it reads zero.
+  const submittingRef = useRef(false);
+  const timedOutRef = useRef(false);
+
   const handleSelectOption = (questionIndex, optionIndex) => {
     if (!setAnswers) return;
     const updatedAnswers = [...(answers || [])];
@@ -46,6 +52,8 @@ export const useQuizLogic = ({
   };
 
   const submitQuizToAPI = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       const sessionId = assessment.sessionId || localStorage.getItem('sessionId');
       const startTime = localStorage.getItem('startTime');
@@ -79,7 +87,8 @@ export const useQuizLogic = ({
     } catch (error) {
       console.error('Failed to submit quiz:', error);
       toast.error(error.response?.data?.message || 'Failed to submit quiz');
-      throw error;
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -95,7 +104,8 @@ export const useQuizLogic = ({
   };
 
   const handleTimeUp = async () => {
-    if (!quizStarted) return;
+    if (!quizStarted || timedOutRef.current) return;
+    timedOutRef.current = true;
 
     toast.warning("Time's up! Submitting your assessment...");
     

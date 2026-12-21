@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { getApiErrorMessage } from '../../utils/passwordPolicy';
 import { verifyOtp, resendOtp } from '../Services/authService';
 import { useAuth } from '../Context/useAuth';
@@ -98,7 +98,7 @@ const VerifyEmail = () => {
       <JourneySteps current={1} />
 
       {/* Spec §7: a mono status label above the heading. */}
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-amber)" style={{ display: 'block', marginBottom: 14 }}>
+      <MicroLabel size={11} color="var(--color-amber)" style={{ display: 'block', marginBottom: 14 }}>
         Pending
       </MicroLabel>
 
@@ -121,7 +121,6 @@ const VerifyEmail = () => {
             style={{
               fontFamily: 'var(--font-mono)',
               fontSize: 22,
-              letterSpacing: '0.4em',
               textAlign: 'center',
             }}
           />
@@ -144,10 +143,10 @@ const VerifyEmail = () => {
         <Button variant="quiet" onClick={handleResend} disabled={cooldown > 0}>
           {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
         </Button>
-        <Link to="/signin" style={{ fontSize: 13.5 }}>Sign in instead</Link>
+        <Link to="/signin" style={{ fontSize: 14 }}>Sign in instead</Link>
       </div>
 
-      <p style={{ fontSize: 13, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 14, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
         If you did not create an account, ignore this — it cannot be used until the code is entered.
       </p>
     </AuthShell>

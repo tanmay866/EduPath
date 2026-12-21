@@ -72,7 +72,7 @@ const Unsubscribe = () => {
       attribution="The EduPath method"
       footLabel="EMAIL"
     >
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
         Weekly email
       </MicroLabel>
 

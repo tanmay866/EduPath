@@ -41,7 +41,7 @@ const ReportControl = ({ kind, context = {}, label = 'Report a problem', compact
 
   if (state === 'sent') {
     return (
-      <span style={{ fontSize: 13, color: 'var(--color-green)' }}>
+      <span style={{ fontSize: 14, color: 'var(--color-green)' }}>
         Reported — thank you.
       </span>
     );
@@ -76,8 +76,7 @@ const ReportControl = ({ kind, context = {}, label = 'Report a problem', compact
           color: 'var(--color-ink)',
           background: '#fff',
           border: '1px solid var(--color-line-input)',
-          borderRadius: 0,
-          outline: 'none',
+          borderRadius: 8,
           resize: 'vertical',
         }}
       />
@@ -87,7 +86,7 @@ const ReportControl = ({ kind, context = {}, label = 'Report a problem', compact
       <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
         <Button
           variant="secondary"
-          style={{ padding: '7px 14px', fontSize: 13.5 }}
+          style={{ padding: '7px 14px', fontSize: 14 }}
           disabled={message.trim().length < 4 || state === 'sending'}
           onClick={send}
         >

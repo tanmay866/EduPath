@@ -213,7 +213,7 @@ const ResumePage = () => {
               <span style={{ fontSize: 15.5, color: 'var(--color-text-2)', display: 'block' }}>
                 Drop a file here, or click to choose
               </span>
-              <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-4)', marginTop: 8 }}>
+              <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-4)', marginTop: 8 }}>
                 PDF · DOC · DOCX · UP TO 5MB
               </span>
             </label>
@@ -221,8 +221,8 @@ const ResumePage = () => {
             {loading && (
               <div style={{ marginTop: 18 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-                  <MicroLabel size={11} tracking="0.12em" color="var(--color-text-3)">Uploading</MicroLabel>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-text-3)' }}>
+                  <MicroLabel size={11} color="var(--color-text-3)">Uploading</MicroLabel>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-3)' }}>
                     {`${uploadProgress}%`}
                   </span>
                 </div>
@@ -240,7 +240,7 @@ const ResumePage = () => {
           <CardHeader
             label="Your files"
             right={
-              <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
+              <MicroLabel size={10.5} color="var(--color-text-4)">
                 {`${resumes.length} STORED`}
               </MicroLabel>
             }
@@ -269,14 +269,14 @@ const ResumePage = () => {
                   <ActionCell>
                     <Button
                       variant="secondary"
-                      style={{ padding: '7px 13px', fontSize: 13 }}
+                      style={{ padding: '7px 13px', fontSize: 14 }}
                       onClick={() => handleDownload(resume)}
                     >
                       Open
                     </Button>
                     <Button
                       variant="destructive"
-                      style={{ padding: '7px 13px', fontSize: 13 }}
+                      style={{ padding: '7px 13px', fontSize: 14 }}
                       onClick={() => handleDelete(resume._id)}
                     >
                       Delete

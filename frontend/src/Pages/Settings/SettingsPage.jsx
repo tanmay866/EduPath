@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changePassword, deleteAccount, getProfile, updateSettings } from '../Services/profileService';
-import { logout as apiLogout } from '../Services/authService';
+import SignOutDialog from '../../design/SignOutDialog';
 import { useAuth } from '../Context/useAuth';
 import { getPasswordError, getApiErrorMessage, getPasswordRules } from '../../utils/passwordPolicy';
 import {
   LearnerShell, Card, CardHeader, Button, Field, FieldGroup, PasswordInput, Input,
-  PasswordRequirements, InlineMessage, MicroLabel, Modal, Toggle,
+  PasswordRequirements, InlineMessage, Modal, Toggle,
 } from '../../design';
 import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
 import {
@@ -14,17 +14,8 @@ import {
   speakText, stopSpeaking,
 } from '../../utils/voiceService';
 
-/**
- * Spec §7 Settings (security).
- *
- * Password change sits on its own on the left — it's the one card here with
- * real content (three fields, a requirements checklist). Session and the
- * danger zone are both a single row apiece, so they stack on the right
- * instead of running the page all the way down a single centred column with
- * paper spare on both sides. Session is the row that used to live as a quiet
- * link in the marketing header for anyone signed in; the danger zone carries
- * a clay header label and a destructive button that opens the modal.
- */
+import './SettingsPage.css';
+
 const SettingsPage = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
@@ -91,19 +82,6 @@ const SettingsPage = () => {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
-
-  const handleSignOut = async () => {
-    // Tell the API first, while the token is still valid — it cannot be
-    // authorised once the session is gone. It is best-effort inside
-    // authService, so a failure here does not strand somebody signed in.
-    await apiLogout();
-    signOut();
-    // App.jsx picks admin vs. learner routes by reading sessionStorage
-    // directly at render time, not through React state, so a plain
-    // navigate() wouldn't re-run that check — see design/shells.jsx's
-    // SignOut for the same reasoning. A hard reload does.
-    window.location.href = '/signin';
-  };
 
   const handleDeleteAccount = async () => {
     setDeleteLoading(true);
@@ -198,18 +176,14 @@ const SettingsPage = () => {
       initials={sessionInitials()}
       footLabel={sessionLoginId()}
     >
-      <div style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-        <div style={{ marginBottom: 18 }}>
-          <Button variant="quiet" onClick={() => navigate('/profile')}>Back to profile</Button>
-        </div>
-
-        <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22, alignItems: 'start' }}>
-          {/* Left — change password, the one card here with real content */}
+      <div className="settings-page">
+        <Button variant="quiet" onClick={() => navigate('/profile')}>Back to profile</Button>
+        <div className="settings-layout">
           <Card>
             <CardHeader label="Change password" />
 
             <form onSubmit={handleChangePassword}>
-              <div style={{ padding: '22px 24px' }}>
+              <div className="settings-body">
                 <FieldGroup>
                   <Field label="Current password">
                     <PasswordInput
@@ -247,7 +221,7 @@ const SettingsPage = () => {
                 </FieldGroup>
               </div>
 
-              <div style={{ padding: '18px 24px', borderTop: '1px solid var(--color-line)' }}>
+              <div className="settings-footer">
                 <Button type="submit" loading={passwordLoading} loadingLabel="Updating…">
                   Update password
                 </Button>
@@ -255,31 +229,13 @@ const SettingsPage = () => {
             </form>
           </Card>
 
-          {/* Right — voice, session and the danger zone, stacked. Danger stays
-              last so the destructive control is never the first thing reached. */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+          <div className="settings-stack">
             <Card>
-              <CardHeader label="Email" />
-
-              <div
-                style={{
-                  padding: '17px 20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 24,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-ink)' }}>
-                    Weekly plan email
-                  </div>
-                  <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-                    {weeklyEmail
-                      ? 'Monday mornings: the week you are on and what is left in it. Nothing else.'
-                      : 'Off. Turn it on for a Monday note with the week you are on and what is left in it.'}
-                  </p>
+              <CardHeader label="Learning preferences" />
+              <div className="settings-row settings-email">
+                <div>
+                  <h3>Weekly plan email</h3>
+                  <p>Get your current week and remaining tasks every Monday morning.</p>
                 </div>
                 <Toggle
                   checked={weeklyEmail}
@@ -292,26 +248,12 @@ const SettingsPage = () => {
               {emailError && (
                 <InlineMessage tone="error" style={{ margin: '0 20px 16px' }}>{emailError}</InlineMessage>
               )}
-            </Card>
-
-            <Card>
-              <CardHeader label="Interview voice" />
-
-              <div style={{ padding: '17px 20px' }}>
-                <div style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-ink)' }}>
-                  Reading voice
-                </div>
-                <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '4px 0 14px', lineHeight: 1.5 }}>
-                  Used when the mock interview reads a question aloud. These come from your
-                  browser and device, so the list differs between them — the best available is
-                  picked for you unless you choose otherwise.
-                </p>
+              <div className="settings-body settings-divider">
+                <h3>Interview voice</h3>
+                <p>Choose which voice reads mock interview questions aloud on this device.</p>
 
                 {voices.length === 0 ? (
-                  <p style={{ fontSize: 14, color: 'var(--color-text-4)', margin: 0 }}>
-                    This browser reports no speech voices, so questions will be shown rather than
-                    spoken.
-                  </p>
+                  <p>This browser has no voices available. Questions will appear as text.</p>
                 ) : (
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                     <select
@@ -327,8 +269,7 @@ const SettingsPage = () => {
                         color: 'var(--color-ink)',
                         background: '#fff',
                         border: '1px solid var(--color-line-input)',
-                        borderRadius: 0,
-                        outline: 'none',
+                        borderRadius: 8,
                       }}
                     >
                       <option value="">Best available ({voices[0].name})</option>
@@ -352,26 +293,12 @@ const SettingsPage = () => {
             </Card>
 
             <Card>
-              <CardHeader label="Session" />
-
-              <div
-                style={{
-                  padding: '17px 20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 24,
-                }}
-              >
+              <CardHeader label="Current session" />
+              <div className="settings-row">
                 <div>
-                  <div style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-ink)' }}>
-                    Sign out
-                  </div>
-                  <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-                    Ends your session on this device. You will need your password to get back in.
-                  </p>
+                  <h3>{sessionName() || 'Signed in'}</h3>
+                  <p>Sign out on this device.</p>
                 </div>
-
                 <Button
                   variant="secondary"
                   style={{ flexShrink: 0, padding: '10px 20px', fontSize: 14 }}
@@ -382,34 +309,12 @@ const SettingsPage = () => {
               </div>
             </Card>
 
-            <Card>
-              <CardHeader
-                label={
-                  <MicroLabel size={10.5} tracking="0.13em" color="var(--color-clay)">
-                    Danger zone
-                  </MicroLabel>
-                }
-              />
-
-              <div
-                style={{
-                  padding: '17px 20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 24,
-                }}
-              >
+            <Card className="settings-danger">
+              <div className="settings-row">
                 <div>
-                  <div style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-clay)' }}>
-                    Delete this account
-                  </div>
-                  <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-                    Removes your roadmaps, quiz results, resumes and portfolios. Portfolio sites you have
-                    already deployed stay online and must be taken down separately.
-                  </p>
+                  <h3>Delete account</h3>
+                  <p>Deleting your account permanently removes your roadmaps, quiz results, resumes and portfolios. Deployed sites stay online until you take them down separately.</p>
                 </div>
-
                 <Button
                   variant="destructive"
                   style={{ flexShrink: 0, padding: '10px 20px', fontSize: 14 }}
@@ -423,19 +328,7 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      <Modal
-        open={showSignOutModal}
-        onClose={() => setShowSignOutModal(false)}
-        title="Sign out?"
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setShowSignOutModal(false)}>Stay signed in</Button>
-            <Button onClick={handleSignOut}>Sign out</Button>
-          </>
-        }
-      >
-        You will need your password to get back in. Nothing you have saved is removed.
-      </Modal>
+      {showSignOutModal && <SignOutDialog onClose={() => setShowSignOutModal(false)} />}
 
       {/* Two independent confirmations: the password proves it is really them,
           typing DELETE proves the click was deliberate. */}

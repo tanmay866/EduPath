@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardHeader, CardFooterNote, Button, MicroLabel, Badge } from '../../../design';
+import { Button, Badge } from '../../../design';
 
 /**
  * Topics worth going back to.
@@ -48,77 +48,30 @@ const ReviewQueue = ({ queue = [] }) => {
   if (!queue.length) return null;
 
   return (
-    <Card>
-      <CardHeader
-        label="Worth revisiting"
-        right={
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-            {`${queue.length} ${queue.length === 1 ? 'TOPIC' : 'TOPICS'}`}
-          </MicroLabel>
-        }
-      />
-
-      {queue.map((item, i) => (
-        <div
-          key={item.topicId || item.topicName}
-          style={{
-            padding: '15px 24px',
-            borderBottom: i === queue.length - 1 ? 'none' : '1px solid var(--color-line-soft)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 20,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-ink)' }}>
-                {item.topicName}
-              </span>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 13,
-                  color: scoreTone(item.latestScore),
-                }}
-              >
-                {`${item.latestScore}%`}
-              </span>
-              {item.bestScore > item.latestScore && (
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-4)' }}>
-                  {`best ${item.bestScore}%`}
-                </span>
-              )}
-              {item.mastery?.level && (
-                <Badge tone={MASTERY_TONE[item.mastery.level] || 'muted'}>{item.mastery.label}</Badge>
-              )}
-              {item.overdueBy >= 30 && <Badge tone="muted">long overdue</Badge>}
-            </div>
-            {/* Says why it is here. "Review this" with no reason is a chore;
-                "you scored 40% five weeks ago" is a reason. The sentence comes
-                from the server, which is where the interval that made it due
-                is decided — a second version written here would drift from it. */}
-            <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-              {item.explanation || `${item.reason} — last attempt ${ago(item.daysSince)}.`}
-            </p>
+    <section>
+      <div className="panel__head" style={{ borderBottom: 0 }}><h2>Worth another try</h2></div>
+      {queue.map((item) => (
+        <div key={item.topicId || item.topicName} className="retake">
+          <div>
+            <b>{item.topicName}</b>
+            <span style={{ color: scoreTone(item.latestScore) }}>{`${item.latestScore}%`}</span>
+            {/* Otherwise one bad day reads as having lost the skill. */}
+            {item.bestScore > item.latestScore && <span>{`best ${item.bestScore}%`}</span>}
           </div>
-
-          {/* Straight to the quiz with this topic already chosen. Sending the
-              learner to the hub instead made the button a round trip back to
-              this page, and even arriving at the right screen they would have
-              had to find the topic again in a list of 29 — for a card whose
-              whole point is naming the one topic to go back to. */}
+          {item.mastery?.label && (
+            <Badge tone={MASTERY_TONE[item.mastery.level] || 'muted'}>{item.mastery.label}</Badge>
+          )}
+          {/* The sentence comes from the server, which decides the interval
+              that made it due; a second version here would drift from it. */}
+          <p>{item.explanation || `${item.reason} — last attempt ${ago(item.daysSince)}.`}</p>
+          {/* Carries the level of the attempt that put it here, so somebody
+              who struggled with an advanced quiz is not handed a beginner one. */}
           <Button
             variant="secondary"
-            style={{ flexShrink: 0, padding: '9px 18px', fontSize: 14 }}
+            style={{ padding: '6px 13px', fontSize: 14 }}
             onClick={() => navigate('/assessment/quiz', {
               state: {
                 topicId: item.topicId,
-                // Carried so the retake matches the attempt that put the topic
-                // on this list. Without them it started at the defaults, so a
-                // learner who struggled with an advanced quiz was quietly
-                // handed a beginner one and the improvement meant nothing.
                 difficulty: item.difficulty || undefined,
                 experienceLevel: item.experienceLevel || undefined,
               },
@@ -128,12 +81,7 @@ const ReviewQueue = ({ queue = [] }) => {
           </Button>
         </div>
       ))}
-
-      <CardFooterNote>
-        A weak score comes back within a week, a strong one after two months. Retaking updates
-        your roadmap as well as this list.
-      </CardFooterNote>
-    </Card>
+    </section>
   );
 };
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useFormik } from 'formik';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { getPasswordError, getApiErrorMessage, getPasswordRules } from '../../utils/passwordPolicy';
 import { signup as signupRequest } from '../Services/authService';
 import JourneySteps from '../../component/JourneySteps';
@@ -145,7 +145,7 @@ const Signup = () => {
         </div>
       </form>
 
-      <p style={{ fontSize: 13, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 14, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
         We send a six-digit code to confirm your address. The account cannot be used until it is entered.
       </p>
 

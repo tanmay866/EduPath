@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { getProfile, updateProfile } from '../Services/profileService';
 import { useCareerRoles } from '../../hooks/useCareerRoles';
 import { useAuth } from '../Context/useAuth';
@@ -25,8 +25,7 @@ const SELECT_STYLE = {
   color: 'var(--color-ink)',
   background: '#fff',
   border: '1px solid var(--color-line-input)',
-  borderRadius: 0,
-  outline: 'none',
+  borderRadius: 8,
 };
 
 /**
@@ -169,7 +168,7 @@ const Onboarding = () => {
       <JourneySteps current={2} />
 
       <div style={{ marginBottom: 26 }}>
-        <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">Getting started</MicroLabel>
+        <MicroLabel size={10.5} color="var(--color-text-4)">Getting started</MicroLabel>
         <h1 style={{ ...type.pageTitle, margin: '10px 0 0', color: 'var(--color-ink)' }}>
           What are you working towards?
         </h1>
@@ -260,7 +259,7 @@ const Onboarding = () => {
                       alignItems: 'center',
                       gap: 8,
                       padding: '6px 10px',
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'var(--font-mono)',
                       color: 'var(--color-text-2)',
                       background: 'var(--color-surface)',

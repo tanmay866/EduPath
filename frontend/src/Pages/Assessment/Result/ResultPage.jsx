@@ -7,6 +7,15 @@ import {
   Card, CardHeader, Button, Loading, Empty, MicroLabel, StatusBox, StatStrip, type,
 } from '../../../design';
 
+/** Advice written about this attempt. Results from before it was kept have none. */
+const StudyAdvice = ({ advice, missed }) => (
+  <section className="advice">
+    <h2 className="section-title">What to do next</h2>
+    {missed > 0 && <p className="soft">{`Based on the ${missed === 1 ? 'question' : `${missed} questions`} you missed.`}</p>}
+    <ul>{advice.map((line) => <li key={line}>{line}</li>)}</ul>
+  </section>
+);
+
 /**
  * Spec §7 Result.
  *
@@ -119,7 +128,7 @@ const ResultPage = () => {
       {/* Top block: hero figure beside the verdict. */}
       <div style={{ padding: 34, display: 'flex', gap: 40, alignItems: 'flex-start' }}>
         <div>
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 10 }}>
+          <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 10 }}>
             Score
           </MicroLabel>
           <span
@@ -150,7 +159,7 @@ const ResultPage = () => {
           {confidence && (
             <p
               style={{
-                fontSize: 13.5,
+                fontSize: 14,
                 color: confidence.reliable ? 'var(--color-text-3)' : 'var(--color-amber)',
                 lineHeight: 1.55,
                 margin: '14px 0 0',
@@ -173,21 +182,23 @@ const ResultPage = () => {
       */}
       {impact?.summary && (
         <div style={{ padding: '0 34px 26px' }}>
-          <div style={{ padding: '16px 18px', background: 'var(--color-surface-attn)', border: '1px solid var(--color-line)' }}>
-            <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+          <div style={{ padding: '16px 18px', background: 'var(--color-surface-attn)', border: '1px solid var(--color-line)', borderRadius: 10 }}>
+            <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
               What this changes
             </MicroLabel>
             <p style={{ fontSize: 14.5, color: 'var(--color-text-2)', lineHeight: 1.6, margin: 0 }}>
               {impact.summary}
             </p>
             {(impact.notes || []).map((note) => (
-              <p key={note} style={{ fontSize: 13.5, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '8px 0 0' }}>
+              <p key={note} style={{ fontSize: 14, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '8px 0 0' }}>
                 {note}
               </p>
             ))}
           </div>
         </div>
       )}
+
+      {resultData.studyAdvice?.length > 0 && <StudyAdvice advice={resultData.studyAdvice} missed={wrongAnswers} />}
 
       {/*
         One number with nothing to read it against is the least useful moment
@@ -196,7 +207,7 @@ const ResultPage = () => {
       */}
       {attempts && (
         <div style={{ padding: '0 34px 26px' }}>
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 12 }}>
+          <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 12 }}>
             {attempts.total} attempts on this topic
           </MicroLabel>
           <StatStrip
@@ -206,7 +217,7 @@ const ResultPage = () => {
               { label: attempts.viewing.isLatest ? 'Latest (this one)' : 'Latest', value: `${attempts.latest.percentage}%` },
             ]}
           />
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '12px 0 0' }}>
+          <p style={{ fontSize: 14, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '12px 0 0' }}>
             {attempts.changeFromFirst > 0
               ? `Up ${attempts.changeFromFirst} points since your first attempt.`
               : attempts.changeFromFirst < 0
@@ -221,7 +232,7 @@ const ResultPage = () => {
           <div style={{ padding: '0 34px' }}>
             <MicroLabel
               size={10.5}
-              tracking="0.13em"
+             
               style={{ display: 'block', paddingBottom: 14, borderBottom: '1px solid var(--color-line-soft)' }}
             >
               Answer review
@@ -246,7 +257,7 @@ const ResultPage = () => {
               <div>
                 <div style={{ fontSize: 15, color: 'var(--color-ink)', lineHeight: 1.5 }}>{q.question}</div>
                 {q.explanation && (
-                  <p style={{ fontSize: 13.5, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '6px 0 0' }}>
+                  <p style={{ fontSize: 14, color: 'var(--color-text-3)', lineHeight: 1.55, margin: '6px 0 0' }}>
                     {q.explanation}
                   </p>
                 )}
@@ -281,8 +292,8 @@ const ResultPage = () => {
           not applied — the learner knows whether they can actually do it. */}
       {passed && (resultData.roadmapSkills || []).filter((s) => !markedSkills.includes(s)).length > 0 && (
         <div style={{ padding: '18px 34px', borderTop: '1px solid var(--color-line)' }}>
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
-            ON YOUR ROADMAP
+          <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+            On your roadmap
           </MicroLabel>
           <p style={{ fontSize: 14.5, color: 'var(--color-text-2)', margin: '0 0 12px', lineHeight: 1.55 }}>
             {`This assessment covers ${(resultData.roadmapSkills || []).filter((s) => !markedSkills.includes(s)).length === 1 ? 'a skill' : 'skills'} still outstanding on your plan. Mark done if you are confident.`}

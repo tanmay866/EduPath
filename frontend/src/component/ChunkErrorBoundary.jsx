@@ -98,8 +98,8 @@ class ChunkErrorBoundary extends React.Component {
 
     return (
       <div style={{ padding: '120px 20px', textAlign: 'center' }}>
-        <MicroLabel size={11} tracking="0.13em" color="var(--color-text-4)">
-          {stale ? 'THIS PAGE IS OUT OF DATE' : 'SOMETHING WENT WRONG'}
+        <MicroLabel size={11} color="var(--color-text-4)">
+          {stale ? 'This page is out of date' : 'Something went wrong'}
         </MicroLabel>
         <p style={{ ...type.body, maxWidth: 420, margin: '14px auto 22px' }}>
           {stale

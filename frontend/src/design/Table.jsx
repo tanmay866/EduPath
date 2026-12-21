@@ -45,11 +45,9 @@ export const TableHead = ({ columns, align = [], children, style }) => (
       <span
         key={i}
         style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 10.5,
-          letterSpacing: '0.12em',
-          textTransform: 'uppercase',
-          color: 'var(--color-text-4)',
+          fontVariantNumeric: 'tabular-nums',
+          fontSize: 14,
+          color: 'var(--color-text-3)',
           textAlign: align[i] || 'left',
         }}
       >
@@ -74,7 +72,7 @@ export const TableRow = ({ columns, children, active = false, style, ...rest }) 
         padding: '15px 20px',
         borderBottom: '1px solid var(--color-line-soft)',
         alignItems: 'center',
-        fontSize: 14.5,
+        fontSize: 16,
         color: 'var(--color-text-2)',
         background: active || (interactive && hovered) ? 'var(--color-surface-active)' : 'transparent',
         cursor: interactive ? 'pointer' : 'default',
@@ -89,10 +87,10 @@ export const TableRow = ({ columns, children, active = false, style, ...rest }) 
 };
 
 /** Right-aligned mono cell — used for every score, count and date. */
-export const NumCell = ({ children, tone, size = 13.5, style }) => (
+export const NumCell = ({ children, tone, size = 16, style }) => (
   <span
     style={{
-      fontFamily: 'var(--font-mono)',
+      fontVariantNumeric: 'tabular-nums',
       fontSize: size,
       textAlign: 'right',
       color: tone || 'var(--color-text-2)',
@@ -123,9 +121,9 @@ export const OrdinalRow = ({ ordinal, editorial = false, ordinalWidth = 20, chil
   >
     <span
       style={{
-        fontFamily: 'var(--font-mono)',
+        fontVariantNumeric: 'tabular-nums',
         fontSize: editorial ? 12 : 12.5,
-        color: editorial ? 'var(--color-text-4)' : 'var(--color-clay)',
+        color: 'var(--color-text-3)',
         paddingTop: 2,
       }}
     >
@@ -155,8 +153,8 @@ export const ListItem = ({ title, detail, action, style }) => (
     }}
   >
     <div style={{ flex: 1 }}>
-      <div style={{ fontSize: 15.5, fontWeight: 500, color: 'var(--color-ink)' }}>{title}</div>
-      {detail && <div style={{ fontSize: 14, color: 'var(--color-text-3)', marginTop: 4, lineHeight: 1.5 }}>{detail}</div>}
+      <div style={{ fontSize: 17, fontWeight: 500, color: 'var(--color-ink)' }}>{title}</div>
+      {detail && <div style={{ fontSize: 16, color: 'var(--color-text-3)', marginTop: 4, lineHeight: 1.5 }}>{detail}</div>}
     </div>
     {action}
   </div>

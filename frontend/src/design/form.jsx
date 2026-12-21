@@ -13,7 +13,7 @@ import { PHONE_COUNTRY_CODE, normalizePhone } from './phone';
    sits below at 13px text-4. Groups are stacked with a 20px gap. */
 export const FieldLabel = ({ children, right, htmlFor }) => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-    <MicroLabel as="label" htmlFor={htmlFor} size={11} tracking="0.12em">{children}</MicroLabel>
+    <MicroLabel as="label" htmlFor={htmlFor} size={11}>{children}</MicroLabel>
     {right}
   </div>
 );
@@ -29,13 +29,12 @@ export const Input = React.forwardRef(({ error = false, admin = false, style, ..
       style={{
         width: '100%',
         padding: '13px 14px',
-        fontSize: 15,
+        fontSize: 16,
         fontFamily: 'var(--font-sans)',
         color: 'var(--color-ink)',
         background: admin ? 'var(--color-surface-field)' : '#fff',
         border: `1px solid ${error ? 'var(--color-clay)' : focused ? 'var(--color-ink)' : 'var(--color-line-input)'}`,
-        borderRadius: 0,
-        outline: 'none',
+        borderRadius: 8,
         transition: 'border-color 120ms ease',
         ...style,
       }}
@@ -104,9 +103,9 @@ export const Field = ({ label, labelRight, error, help, children, style }) => {
     <div style={style}>
       {label && <FieldLabel right={labelRight} htmlFor={id}>{label}</FieldLabel>}
       {labelled}
-      {help && <p id={helpId} style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--color-text-4)' }}>{help}</p>}
+      {help && <p id={helpId} style={{ margin: '8px 0 0', fontSize: 16, color: 'var(--color-text-3)' }}>{help}</p>}
       {errorId && (
-        <p id={errorId} style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--color-clay)' }}>{error}</p>
+        <p id={errorId} style={{ margin: '8px 0 0', fontSize: 16, color: 'var(--color-clay)' }}>{error}</p>
       )}
     </div>
   );
@@ -130,13 +129,13 @@ export const PasswordInput = React.forwardRef(({ error = false, admin = false, s
         type={visible ? 'text' : 'password'}
         error={error}
         admin={admin}
-        style={{ paddingRight: 62, ...style }}
+        style={{ paddingRight: 68, ...style }}
         {...rest}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        tabIndex={-1}
+        aria-pressed={visible}
         style={{
           position: 'absolute',
           right: 14,
@@ -146,13 +145,12 @@ export const PasswordInput = React.forwardRef(({ error = false, admin = false, s
           border: 'none',
           padding: 0,
           cursor: 'pointer',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 11,
-          letterSpacing: '0.1em',
+          fontVariantNumeric: 'tabular-nums',
+          fontSize: 14,
           color: 'var(--color-text-3)',
         }}
       >
-        {visible ? 'HIDE' : 'SHOW'}
+        {visible ? 'Hide' : 'Show'}
       </button>
     </div>
   );
@@ -176,7 +174,7 @@ export const PasswordRequirements = ({ rules = [], style }) => (
             border: rule.met ? 'none' : '1px solid var(--color-line-btn)',
           }}
         />
-        <span style={{ fontSize: 13.5, color: rule.met ? 'var(--color-text-2)' : 'var(--color-text-4)' }}>
+        <span style={{ fontSize: 16, color: rule.met ? 'var(--color-text-2)' : 'var(--color-text-3)' }}>
           {rule.label}
         </span>
       </div>
@@ -210,7 +208,7 @@ export const InlineMessage = ({ tone = 'error', children, style }) => {
         border: `1px solid ${color}`,
         background: '#fff',
         color,
-        fontSize: 14,
+        fontSize: 16,
         ...style,
       }}
     >
@@ -230,22 +228,22 @@ export const Toggle = ({ checked = false, onChange, label, style }) => (
     aria-label={label}
     onClick={() => onChange?.(!checked)}
     style={{
-      width: 46,
+      width: 44,
       height: 24,
       border: '1px solid var(--color-line-btn)',
       padding: 2,
-      background: checked ? 'var(--color-green)' : '#fff',
+      background: checked ? 'var(--color-ink)' : '#fff',
       display: 'flex',
       alignItems: 'center',
       justifyContent: checked ? 'flex-end' : 'flex-start',
       cursor: 'pointer',
-      borderRadius: 0,
+      borderRadius: 99,
       flexShrink: 0,
       transition: 'background-color 120ms ease',
       ...style,
     }}
   >
-    <span style={{ width: 18, height: 18, background: checked ? '#fff' : 'var(--color-line-btn)', display: 'block' }} />
+    <span style={{ width: 18, height: 18, borderRadius: '50%', background: checked ? '#fff' : 'var(--color-navy-2)', display: 'block' }} />
   </button>
 );
 
@@ -258,11 +256,11 @@ export const Stepper = ({ value = 0, onChange, min = 0, max = 99, suffix = '', s
     background: '#fff',
     padding: '8px 12px',
     cursor: 'pointer',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 14,
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: 16,
     color: 'var(--color-ink)',
     lineHeight: 1,
-    borderRadius: 0,
+    borderRadius: 8,
   };
 
   return (
@@ -313,7 +311,7 @@ export const SegmentedFilter = ({ options = [], value, onChange, size = 'sm', st
               background: selected ? 'var(--color-ink)' : '#fff',
               color: selected ? '#fff' : 'var(--color-text-3)',
               cursor: 'pointer',
-              borderRadius: 0,
+              borderRadius: 8,
               whiteSpace: 'nowrap',
               transition: 'background-color 120ms ease',
             }}
@@ -365,6 +363,8 @@ export const PhoneInput = React.forwardRef(({ value = '', onChange, error = fals
       style={{
         display: 'flex',
         alignItems: 'stretch',
+        borderRadius: 8,
+        overflow: 'hidden',
         border: `1px solid ${error ? 'var(--color-clay)' : focused ? 'var(--color-ink)' : 'var(--color-line-input)'}`,
         background: '#fff',
         transition: 'border-color 120ms ease',
@@ -377,8 +377,8 @@ export const PhoneInput = React.forwardRef(({ value = '', onChange, error = fals
           display: 'flex',
           alignItems: 'center',
           padding: '0 12px',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 14,
+          fontVariantNumeric: 'tabular-nums',
+          fontSize: 16,
           color: 'var(--color-text-3)',
           borderRight: '1px solid var(--color-line-input)',
           background: 'var(--color-surface)',
@@ -413,12 +413,12 @@ export const PhoneInput = React.forwardRef(({ value = '', onChange, error = fals
           flex: 1,
           minWidth: 0,
           padding: '13px 14px',
-          fontSize: 15,
+          fontSize: 16,
           fontFamily: 'var(--font-sans)',
           color: 'var(--color-ink)',
           background: 'transparent',
           border: 'none',
-          borderRadius: 0,
+          borderRadius: 8,
           outline: 'none',
           ...inputStyle,
         }}

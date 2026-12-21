@@ -1,131 +1,52 @@
 import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Logo, Wordmark, MicroLabel, Avatar } from './primitives';
+import FootTrail from './FootTrail';
+import { Wordmark, MicroLabel } from './primitives';
+import AccountMenu from './AccountMenu';
+import { CareerSymbol } from './CareerSymbol';
+import { learnerNav, activeSection, sessionInitials } from './nav';
+import { TRACKS } from '../Pages/Home/tracks';
 import { clearSession } from '../utils/session';
 
 /**
- * Spec §6 — Auth, learner, admin and editorial shells, plus the footer.
+ * The frames every screen sits in: auth, learner, admin and marketing.
  */
 
-/**
- * Fades the content column in when the route changes.
- *
- * Keyed on the path because a CSS animation only replays when the element is
- * recreated; without the key the wrapper survives navigation and nothing
- * happens. It sits inside the shells rather than around the routes so the
- * sidebar and header never repaint — they do not change between pages, and
- * animating them would read as a flicker.
- *
- * Reduced motion is handled globally in index.css.
- */
-const PageFade = ({ children }) => {
-  const { pathname } = useLocation();
-  return <div key={pathname} className="page-enter">{children}</div>;
-};
+/** First stop for the keyboard, so nobody tabs through the menu every time. */
+const SkipLink = () => <a className="skip-link" href="#content">Skip to content</a>;
 
 /* ── Auth shell ───────────────────────────────────────────────────────────
-   1fr 1fr at 100vh. Left ink panel: logo top, a Newsreader 44px pull quote
-   with attribution, a mono label pinned at the bottom. Right paper-light with
-   a centred 380px column. */
-export const AuthShell = ({ quote, attribution, footLabel = 'EDUPATH', children }) => (
-  <div className="auth-shell" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '100vh' }}>
-    {/* The panel is decoration; below 1024px index.css drops it so the form
-        gets the whole viewport rather than half of one. It used to carry
-        `max-lg:hidden`, which never applied — see the note in index.css. */}
-    <div
-      className="auth-shell__panel"
-      style={{
-        background: 'var(--color-ink)',
-        padding: 48,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-      }}
-    >
-      <Link to="/" style={{ textDecoration: 'none', width: 'fit-content' }}>
-        <Wordmark dark size={28} labelSize={24} />
-      </Link>
+   The form, beside a career symbol. The last career seen in this browser if
+   there is one; otherwise it shows each once and rests. */
+const SYMBOL_TURN_MS = 3200;
 
-      <div style={{ maxWidth: 420 }}>
-        <p
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 44,
-            fontWeight: 400,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.12,
-            color: '#fff',
-            margin: 0,
-          }}
-        >
-          {quote}
-        </p>
-        {attribution && (
-          <p style={{ fontSize: 14, color: 'var(--color-dark-text-3)', marginTop: 20, marginBottom: 0 }}>
-            {attribution}
-          </p>
-        )}
+export const AuthShell = ({ quote, children }) => {
+  const [turn, setTurn] = React.useState(0);
+  const known = sessionStorage.getItem('targetRole');
+
+  React.useEffect(() => {
+    if (known || turn >= TRACKS.length) return undefined;
+    const id = setTimeout(() => setTurn((n) => n + 1), SYMBOL_TURN_MS);
+    return () => clearTimeout(id);
+  }, [known, turn]);
+
+  return (
+    <div className="auth-shell">
+      <main className="auth-shell__form" id="content">
+        <div>
+          <Link to="/" className="auth-shell__brand" aria-label="EduPath home"><Wordmark size={24} /></Link>
+          {children}
+        </div>
+      </main>
+      <div className="auth-shell__panel">
+        <div>
+          <CareerSymbol role={known || TRACKS[turn % TRACKS.length].name} />
+          <p>{quote}</p>
+        </div>
       </div>
-
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-dark-text-3)">
-        {footLabel}
-      </MicroLabel>
     </div>
-
-    <div
-      style={{
-        background: 'var(--color-paper-light)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '48px 32px',
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: 380 }}>{children}</div>
-    </div>
-  </div>
-);
-
-/* ── Learner shell ────────────────────────────────────────────────────────
-   230px sidebar on surface, content on paper-warm. The 3px left border on nav
-   items exists in both states — transparent when inactive — so nothing shifts
-   when selection moves.
-
-   The shell itself is pinned to 100vh with `overflow: hidden`; only <main>
-   scrolls. Sidebar and header stay put on long pages instead of scrolling
-   out of view with the content.
-
-   The sidebar's logo box and the header share a fixed HEADER_HEIGHT rather
-   than each sizing to its own content (24px padding around a 26px logo vs.
-   18px padding around an eyebrow + a 30px heading naturally land at
-   different heights) — otherwise their border-bottoms sit at two different
-   rows instead of forming one line across the page. */
-const HEADER_HEIGHT = 93;
-const NavItem = ({ to, children, dark = false, end = false }) => (
-  <NavLink
-    to={to}
-    className="app-nav__item"
-    /* Without `end`, a parent path such as /admin stays lit on every child
-       route, so two items read as selected at once. */
-    end={end}
-    style={({ isActive }) => ({
-      display: 'block',
-      width: '100%',
-      textAlign: 'left',
-      padding: dark ? '11px 24px' : '10px 24px',
-      fontSize: dark ? 14.5 : 15,
-      fontFamily: 'var(--font-sans)',
-      textDecoration: 'none',
-      borderLeft: `3px solid ${isActive ? 'var(--color-clay)' : 'transparent'}`,
-      background: isActive ? (dark ? 'var(--color-ink-soft)' : 'var(--color-surface-active)') : 'transparent',
-      color: isActive ? (dark ? '#fff' : 'var(--color-ink)') : dark ? 'var(--color-dark-text-3)' : 'var(--color-text-2)',
-      fontWeight: isActive ? 600 : 400,
-      transition: 'background-color 120ms ease',
-    })}
-  >
-    {children}
-  </NavLink>
-);
+  );
+};
 
 /**
  * Only the admin shell renders this now — the learner side signs out from
@@ -136,7 +57,7 @@ const NavItem = ({ to, children, dark = false, end = false }) => (
  * learner sign-out is unreachable; /admin/settings is platform configuration
  * and has none. This button is an administrator's only way out.
  */
-const SignOut = ({ dark = false }) => (
+const SignOut = () => (
   <button
     type="button"
     onClick={() => {
@@ -158,9 +79,9 @@ const SignOut = ({ dark = false }) => (
       border: 'none',
       padding: 0,
       cursor: 'pointer',
-      fontSize: 13.5,
+      fontSize: 16,
       textDecoration: 'underline',
-      color: dark ? 'var(--color-dark-text-2)' : 'var(--color-text-3)',
+      color: 'var(--color-text-2)',
       fontFamily: 'var(--font-sans)',
     }}
   >
@@ -168,216 +89,126 @@ const SignOut = ({ dark = false }) => (
   </button>
 );
 
-export const LearnerShell = ({ sections = [], eyebrow, title, note, initials, footLabel, children }) => (
-  <div className="app-shell" style={{ display: 'grid', gridTemplateColumns: '230px 1fr', height: '100vh' }}>
-    <aside
-      className="app-shell__aside"
-      style={{
-        background: 'var(--color-surface)',
-        borderRight: '1px solid var(--color-line)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        overflowY: 'auto',
-      }}
-    >
-      <div className="app-shell__brand" style={{ height: HEADER_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid var(--color-line)' }}>
-        <Link to="/" style={{ textDecoration: 'none' }}>
-          <Wordmark size={26} labelSize={22} />
+/**
+ * Tabs with a highlight that slides to the one under the cursor and a line
+ * that slides to the one you are on.
+ */
+const TabBar = ({ items, current }) => {
+  const ref = React.useRef(null);
+  const [line, setLine] = React.useState(null);
+  const [hover, setHover] = React.useState(null);
+  const boxOf = (link) => link && { width: link.offsetWidth, transform: `translateX(${link.offsetLeft}px)` };
+
+  React.useLayoutEffect(() => {
+    const measure = () => setLine(boxOf(ref.current?.querySelector('[aria-current]')));
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [current]);
+
+  return (
+    <nav className="tabbar" aria-label="Main" ref={ref} onPointerLeave={() => setHover(null)}>
+      <i className="tabbar__hover" style={{ ...(hover || line), opacity: hover ? 1 : 0 }} />
+      {line && <i className="tabbar__line" style={line} />}
+      {items.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          aria-current={item === current ? 'page' : undefined}
+          onPointerEnter={(event) => setHover(boxOf(event.currentTarget))}
+        >
+          {item.label}
         </Link>
-      </div>
+      ))}
+    </nav>
+  );
+};
 
-      <nav className="app-shell__nav" style={{ flex: 1 }}>
-        {sections.map((section) => (
-          <div className="app-shell__navgroup" key={section.label}>
-            <MicroLabel
-              size={10.5}
-              tracking="0.14em"
-              color="var(--color-text-4)"
-              style={{ display: 'block', padding: '22px 0 8px 24px' }}
-            >
-              {section.label}
-            </MicroLabel>
-            {section.items.map((item) => (
-              <NavItem key={item.to} to={item.to} end={item.end}>{item.label}</NavItem>
-            ))}
-          </div>
-        ))}
-      </nav>
+/**
+ * The learner's side of the app: the career they are on, main tabs, and a
+ * second row where a tab holds several screens.
+ *
+ * `heading` lets a screen draw its own title instead of the plain one.
+ */
+export const LearnerShell = ({ title, heading, children }) => {
+  const { pathname } = useLocation();
+  const current = activeSection(pathname);
+  const role = sessionStorage.getItem('targetRole');
 
-      {/* The label names who is signed in rather than repeating a nav section
-          heading, which would print "Account" twice in the same column.
-
-          No sign out here: Settings carries it, behind a confirmation, and it
-          is one click away under Account in the nav above. A second copy in
-          the corner of every learner page was a destructive action sitting
-          permanently under the cursor with nothing to confirm it. */}
-      <div className="app-shell__foot" style={{ marginTop: 'auto', borderTop: '1px solid var(--color-line)', padding: 24 }}>
-        <MicroLabel size={10.5} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', wordBreak: 'break-all' }}>
-          {footLabel || 'Signed in'}
-        </MicroLabel>
-      </div>
-    </aside>
-
-    <div className="app-shell__body" style={{ background: 'var(--color-paper-warm)', display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
-      <header
-        className="app-shell__header"
-        style={{
-          height: HEADER_HEIGHT,
-          background: 'var(--color-surface)',
-          borderBottom: '1px solid var(--color-line)',
-          padding: '0 32px 18px',
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: 20,
-          flexShrink: 0,
-        }}
-      >
-        <div>
-          {eyebrow && (
-            <MicroLabel size={10.5} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 7 }}>
-              {eyebrow}
-            </MicroLabel>
-          )}
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 30,
-              fontWeight: 400,
-              letterSpacing: '-0.015em',
-              lineHeight: 1.1,
-              margin: 0,
-              color: 'var(--color-ink)',
-            }}
-          >
-            {title}
-          </h1>
+  return (
+    <div className="shell">
+      <SkipLink />
+      <header className="shell__top">
+        <div className="shell__in shell__bar">
+          <Link to="/" className="shell__brand" aria-label="EduPath home"><Wordmark size={24} /></Link>
+          {role && <span className="shell__role">{role}</span>}
+          <AccountMenu className="shell__me" initials={sessionInitials()} />
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {note && <span style={{ fontSize: 13.5, color: 'var(--color-text-3)' }}>{note}</span>}
-          {initials && <Avatar initials={initials} size={32} fontSize={12} />}
-        </div>
+        <div className="shell__tabs shell__tabs--learner"><div className="shell__in"><TabBar items={learnerNav} current={current} /></div></div>
       </header>
 
-      {/* main only scrolls; the flex column that lays out the page's cards is
-          a plain block child of it, not a flex item itself — a flex item
-          shrinks to fit its container by default, which was squeezing every
-          card down to nothing instead of letting main grow a scrollbar. */}
-      <main className="app-shell__main" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
-        <PageFade>
-          <div style={{ padding: '26px 32px', display: 'flex', flexDirection: 'column', gap: 22 }}>
-            {children}
-          </div>
-        </PageFade>
+      <main id="content" className="shell__in shell__main">
+        {current?.children && (
+          <nav className="shell__sub" aria-label={current.label}>
+            {current.children.map((item) => <NavLink key={item.to} to={item.to}>{item.label}</NavLink>)}
+          </nav>
+        )}
+        {heading || <h1 className="shell__title">{title}</h1>}
+        <div className="shell__stack">{children}</div>
       </main>
     </div>
-  </div>
-);
+  );
+};
 
 /* ── Admin shell ──────────────────────────────────────────────────────────
-   218px ink sidebar. Header carries a mono chip and a quiet action rather
-   than the learner header's note and avatar. */
-export const AdminShell = ({ items = [], title, chip, action, children }) => (
-  <div className="app-shell" style={{ display: 'grid', gridTemplateColumns: '218px 1fr', height: '100vh' }}>
-    <aside className="app-shell__aside" style={{ background: 'var(--color-ink)', display: 'flex', flexDirection: 'column', height: '100vh', overflowY: 'auto' }}>
-      <div className="app-shell__brand" style={{ padding: '26px 24px' }}>
-        <Wordmark dark size={26} labelSize={22} />
-      </div>
+   The same frame with the admin's own places in it. */
+export const AdminShell = ({ items = [], title, chip, action, children }) => {
+  const { pathname } = useLocation();
+  const current = items.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)))
+    || items.find((item) => item.end);
 
-      <nav className="app-shell__nav" style={{ flex: 1 }}>
-        {items.map((item) => (
-          <NavItem key={item.to} to={item.to} end={item.end} dark>{item.label}</NavItem>
-        ))}
-      </nav>
-
-      <div className="app-shell__foot" style={{ padding: '24px' }}>
-        <SignOut dark />
-      </div>
-    </aside>
-
-    <div className="app-shell__body" style={{ background: 'var(--color-paper-warm)', display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
-      <header
-        className="app-shell__header"
-        style={{
-          background: 'var(--color-surface)',
-          borderBottom: '1px solid var(--color-line)',
-          padding: '20px 32px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 20,
-          flexShrink: 0,
-        }}
-      >
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 30,
-            fontWeight: 400,
-            letterSpacing: '-0.015em',
-            lineHeight: 1.1,
-            margin: 0,
-            color: 'var(--color-ink)',
-          }}
-        >
-          {title}
-        </h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {chip && (
-            <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11.5,
-                border: '1px solid var(--color-line-btn)',
-                padding: '7px 11px',
-                color: 'var(--color-text-3)',
-              }}
-            >
-              {chip}
-            </span>
-          )}
-          {action}
+  return (
+    <div className="shell">
+      <SkipLink />
+      <header className="shell__top">
+        <div className="shell__in shell__bar">
+          <span className="shell__brand"><Wordmark size={24} /></span>
+          <span className="shell__role">Admin</span>
+          <span style={{ marginLeft: 'auto' }}><SignOut /></span>
         </div>
+        <div className="shell__tabs shell__tabs--admin"><div className="shell__in"><TabBar items={items} current={current} /></div></div>
       </header>
-
-      {/* main only scrolls; the flex column that lays out the page's cards is
-          a plain block child of it, not a flex item itself — a flex item
-          shrinks to fit its container by default, which was squeezing every
-          card down to nothing instead of letting main grow a scrollbar. */}
-      <main className="app-shell__main" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
-        <PageFade>
-          <div style={{ padding: '26px 32px', display: 'flex', flexDirection: 'column', gap: 22 }}>
-            {children}
+      <main id="content" className="shell__in shell__main">
+        <div className="shell__head">
+          <h1 className="shell__title">{title}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+            {chip && <span className="soft">{chip}</span>}
+            {action}
           </div>
-        </PageFade>
+        </div>
+        <div className="shell__stack">{children}</div>
       </main>
     </div>
-  </div>
-);
+  );
+};
 
 /* ── Editorial shell ──────────────────────────────────────────────────────
    Marketing and public pages: paper, centred 1100px, 80px 32px sections
    divided by rules rather than by background change. */
-export const EditorialShell = ({ children, maxWidth = 1100, style }) => (
+export const EditorialShell = ({ children, maxWidth, style }) => (
   <div style={{ background: 'var(--color-paper)', minHeight: '100vh', ...style }}>
-    <div style={{ maxWidth, margin: '0 auto', padding: '0 32px' }}>{children}</div>
+    <div className="shell__in"><div style={{ maxWidth }}>{children}</div></div>
   </div>
 );
 
-export const EditorialSection = ({ eyebrow, heading, children, first = false, style }) => (
+export const EditorialSection = ({ heading, children, style }) => (
   <section
     style={{
       padding: '80px 0',
-      borderTop: first ? 'none' : '1px solid var(--color-line)',
-      ...style,
+            ...style,
     }}
   >
-    {eyebrow && (
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
-        {eyebrow}
-      </MicroLabel>
-    )}
     {heading && (
       <h2
         style={{
@@ -414,10 +245,10 @@ export const EditorialSection = ({ eyebrow, heading, children, first = false, st
  * contact address can sit in a column without a second component.
  */
 const FooterLink = ({ link }) => {
-  const style = { fontSize: 14, color: 'var(--color-dark-text-2)', textDecoration: 'none' };
+  const style = { fontSize: 16, color: 'var(--color-text-2)', textDecoration: 'none' };
   const hover = {
-    onMouseEnter: (e) => { e.currentTarget.style.color = '#fff'; },
-    onMouseLeave: (e) => { e.currentTarget.style.color = 'var(--color-dark-text-2)'; },
+    onMouseEnter: (e) => { e.currentTarget.style.color = 'var(--color-ink)'; },
+    onMouseLeave: (e) => { e.currentTarget.style.color = 'var(--color-text-2)'; },
   };
 
   return link.href
@@ -426,15 +257,16 @@ const FooterLink = ({ link }) => {
 };
 
 export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
-  <footer style={{ background: 'var(--color-ink)', padding: '48px 32px' }}>
-    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+  <footer style={{ borderTop: '1px solid var(--color-line)', padding: '48px 0' }}>
+    <FootTrail />
+    <div className="shell__in">
       <div style={{ display: 'flex', gap: 56, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {/* Brand. Grows to fill, but stops before the measure gets unreadable. */}
         <div style={{ flex: '1 1 260px', maxWidth: 340 }}>
-          <Wordmark dark size={28} labelSize={24} />
+          <Wordmark size={28} />
 
           {blurb && (
-            <p style={{ margin: '18px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-dark-text-2)' }}>
+            <p style={{ margin: '18px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--color-text-2)' }}>
               {blurb}
             </p>
           )}
@@ -442,14 +274,14 @@ export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
           {contact.length > 0 && (
             <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {contact.map((row) => (
-                <span key={row.label} style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-dark-text-3)' }}>
+                <span key={row.label} style={{ fontSize: 15, color: 'var(--color-text-3)' }}>
                   {row.href
                     ? (
                       <a
                         href={row.href}
-                        style={{ color: 'var(--color-dark-text-3)', textDecoration: 'none' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.color = '#fff'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-dark-text-3)'; }}
+                        style={{ color: 'var(--color-text-3)', textDecoration: 'none' }}
+                        onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-ink)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-text-3)'; }}
                       >
                         {row.label}
                       </a>
@@ -472,7 +304,7 @@ export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
         >
           {columns.map((col) => (
             <div key={col.heading}>
-              <MicroLabel size={10.5} tracking="0.14em" color="var(--color-dark-text-3)" style={{ display: 'block', marginBottom: 14 }}>
+              <MicroLabel size={10.5} color="var(--color-text-3)" style={{ display: 'block', marginBottom: 14 }}>
                 {col.heading}
               </MicroLabel>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -487,7 +319,6 @@ export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
 
       <div
         style={{
-          borderTop: '1px solid #2A2822',
           marginTop: 40,
           paddingTop: 20,
           display: 'flex',
@@ -497,11 +328,11 @@ export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
           flexWrap: 'wrap',
         }}
       >
-        <MicroLabel size={11} tracking="0.12em" color="var(--color-dark-text-3)">
+        <MicroLabel size={11} color="var(--color-text-3)">
           © {new Date().getFullYear()} EduPath
         </MicroLabel>
         {note && (
-          <MicroLabel size={11} tracking="0.12em" color="var(--color-dark-text-3)">
+          <MicroLabel size={11} color="var(--color-text-3)">
             {note}
           </MicroLabel>
         )}

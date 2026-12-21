@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * Spec §5 Modal.
  *
- * Backdrop rgba(18,16,14,0.55), flat, no blur. Panel is surface with a 1px
+ * Backdrop rgba(17,20,19,0.45), flat, no blur. Panel is surface with a 1px
  * ink border, max-width 460px, padding 28px 30px. Title Newsreader 26px, body
  * 14.5px text-2, actions right-aligned with a 12px gap.
  */
@@ -29,7 +29,7 @@ export const Modal = ({ open, onClose, title, children, actions }) => {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(18,16,14,0.55)',
+        background: 'rgba(17,20,19,0.45)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -42,7 +42,7 @@ export const Modal = ({ open, onClose, title, children, actions }) => {
         aria-modal="true"
         style={{
           background: 'var(--color-surface)',
-          border: '1px solid var(--color-ink)',
+          borderRadius: 14,
           maxWidth: 460,
           width: '100%',
           padding: '28px 30px',
@@ -52,9 +52,9 @@ export const Modal = ({ open, onClose, title, children, actions }) => {
           <h2
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
+              fontFamily: 'var(--font-sans)',
               fontSize: 26,
-              fontWeight: 400,
+              fontWeight: 500,
               letterSpacing: '-0.015em',
               color: 'var(--color-ink)',
               lineHeight: 1.2,
@@ -63,7 +63,7 @@ export const Modal = ({ open, onClose, title, children, actions }) => {
             {title}
           </h2>
         )}
-        <div style={{ fontSize: 14.5, color: 'var(--color-text-2)', lineHeight: 1.55, marginTop: title ? 14 : 0 }}>
+        <div style={{ fontSize: 16, color: 'var(--color-text-2)', lineHeight: 1.55, marginTop: title ? 14 : 0 }}>
           {children}
         </div>
         {actions && (

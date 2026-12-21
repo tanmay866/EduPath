@@ -45,14 +45,14 @@ const Step = ({ label, index, current }) => {
           background: done ? 'var(--color-ink)' : 'transparent',
           color: 'var(--color-paper-light)',
           fontFamily: 'var(--font-mono)',
-          fontSize: 10,
+          fontSize: 14,
           lineHeight: '16px',
           textAlign: 'center',
         }}
       >
         {done ? '✓' : ''}
       </span>
-      <MicroLabel size={10.5} tracking="0.11em" color="currentColor">
+      <MicroLabel size={10.5} color="currentColor">
         {label}
       </MicroLabel>
     </li>

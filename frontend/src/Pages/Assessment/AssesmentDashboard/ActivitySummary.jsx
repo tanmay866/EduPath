@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardHeader, CardFooterNote, Button, MicroLabel } from '../../../design';
+import { Card, CardHeader, Button, MicroLabel } from '../../../design';
 
 /**
  * The rest of the product, on the page called Overview.
@@ -29,7 +29,7 @@ const Row = ({ label, state, detail, cta, to, last }) => {
   return (
     <div
       style={{
-        padding: '14px 24px',
+        padding: '13px 20px',
         borderBottom: last ? 'none' : '1px solid var(--color-line-soft)',
         display: 'flex',
         alignItems: 'center',
@@ -39,8 +39,8 @@ const Row = ({ label, state, detail, cta, to, last }) => {
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-ink)' }}>{label}</div>
-        <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '3px 0 0', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-ink)' }}>{label}</div>
+        <p style={{ fontSize: 16, color: 'var(--color-text-3)', margin: '3px 0 0', lineHeight: 1.5 }}>
           {state}
           {detail && (
             <span style={{ color: 'var(--color-text-4)' }}>{` · ${detail}`}</span>
@@ -49,7 +49,7 @@ const Row = ({ label, state, detail, cta, to, last }) => {
       </div>
       <Button
         variant="secondary"
-        style={{ flexShrink: 0, padding: '8px 16px', fontSize: 13.5 }}
+        style={{ flexShrink: 0, padding: '6px 13px', fontSize: 14 }}
         onClick={() => navigate(to)}
       >
         {cta}
@@ -122,18 +122,15 @@ const ActivitySummary = ({ activity }) => {
       <CardHeader
         label="Everything else"
         right={
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-            {`${rows.filter((r) => !r.state.startsWith('Not')).length} OF ${rows.length} STARTED`}
+          <MicroLabel size={10.5} color="var(--color-text-4)">
+            {`${rows.filter((r) => !r.state.startsWith('Not')).length} of ${rows.length} started`}
           </MicroLabel>
         }
       />
       {rows.map((r, i) => (
         <Row key={r.label} {...r} last={i === rows.length - 1} />
       ))}
-      <CardFooterNote>
-        Your assessments and roadmap are above. This is the rest of what your account has.
-      </CardFooterNote>
-    </Card>
+          </Card>
   );
 };
 

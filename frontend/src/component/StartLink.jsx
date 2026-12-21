@@ -15,7 +15,7 @@ import { Link } from 'react-router-dom';
  */
 const hasSession = () => Boolean(sessionStorage.getItem('token'));
 
-export const StartLink = ({ children, to = '/assessment-hub', style }) => {
+export const StartLink = ({ children, to = '/assessment-hub', style, className }) => {
   const [signedIn, setSignedIn] = useState(hasSession);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export const StartLink = ({ children, to = '/assessment-hub', style }) => {
   }, []);
 
   return (
-    <Link to={signedIn ? to : '/signup'} style={{ textDecoration: 'none', ...style }}>
+    <Link to={signedIn ? to : '/signup'} className={className} style={{ textDecoration: 'none', ...style }}>
       {children}
     </Link>
   );

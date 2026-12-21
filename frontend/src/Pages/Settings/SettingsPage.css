@@ -1,0 +1,47 @@
+.settings-page {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.settings-layout, .settings-stack {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-layout {
+  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  --settings-pad: clamp(16px, 3cqi, 22px);
+}
+
+.settings-body, .settings-row, .settings-footer { padding: var(--settings-pad); }
+.settings-footer, .settings-divider { border-top: 1px solid var(--color-line); }
+.settings-footer { display: flex; justify-content: flex-end; }
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+
+.settings-row > div { min-width: 0; }
+.settings-email > :last-child { flex-shrink: 0; }
+.settings-stack h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.settings-stack p { margin: 5px 0 0; font-size: 14px; line-height: 1.5; color: var(--color-text-3); }
+.settings-divider p:first-of-type { margin-bottom: 14px; }
+.settings-danger h3 { color: var(--color-clay); }
+.settings-danger { box-shadow: inset 3px 0 var(--color-clay); }
+
+@container (max-width: 780px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 460px) {
+  .settings-row:not(.settings-email) { flex-direction: column; align-items: stretch; }
+  .settings-footer button, .settings-divider button { width: 100%; }
+}

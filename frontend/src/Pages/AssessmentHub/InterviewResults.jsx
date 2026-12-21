@@ -77,7 +77,7 @@ const InterviewResults = () => {
         <CardHeader
           label="Every interview"
           right={
-            <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
+            <MicroLabel size={10.5} color="var(--color-text-4)">
               {`${attemptsCount} TOTAL`}
             </MicroLabel>
           }
@@ -108,7 +108,7 @@ const InterviewResults = () => {
               >
                 <span style={{ color: 'var(--color-ink)' }}>{attempt.role}</span>
                 <NumCell tone={scoreTone(attempt.overallScore)}>{`${attempt.overallScore}/10`}</NumCell>
-                <MicroLabel size={11} tracking="0.1em" color={scoreTone(attempt.overallScore)}>
+                <MicroLabel size={11} color={scoreTone(attempt.overallScore)}>
                   {String(attempt.recommendation || '—').replace(/_/g, ' ')}
                 </MicroLabel>
                 <ActionCell>

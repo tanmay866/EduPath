@@ -25,7 +25,9 @@ export const getRoadmap = async () => {
     const response = await API.get('/roadmap');
     return response.data;
   } catch (error) {
-    throw error.response?.data || error;
+    // The status travels with it: 404 means no plan yet, anything else means
+    // the plan could not be read, and the two need different screens.
+    throw error.response ? { ...error.response.data, status: error.response.status } : error;
   }
 };
 

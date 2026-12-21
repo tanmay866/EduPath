@@ -38,7 +38,7 @@ const SubHeading = ({ children }) => (
 const Terms = () => (
   <EditorialShell>
     <section style={{ padding: '80px 0' }}>
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
         Terms
       </MicroLabel>
 
@@ -46,12 +46,12 @@ const Terms = () => (
         What you can expect, and what you cannot.
       </h1>
 
-      <MicroLabel size={11} tracking="0.12em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 32 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 32 }}>
         {`Last updated ${UPDATED}`}
       </MicroLabel>
 
       <Para>
-        EduPath is a student project built at CHARUSAT University. Using it means accepting what
+        EduPath is a student project. Using it means accepting what
         follows. It is short because there is not much to say: nothing here is paid for, nothing is
         sold, and the honest limits of the product matter more than a page of clauses.
       </Para>

@@ -127,7 +127,7 @@ const AssessmentInstructions = () => {
             >
               {stats.map((s) => (
                 <div key={s.label}>
-                  <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+                  <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
                     {s.label}
                   </MicroLabel>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--color-ink)' }}>{s.value}</span>
@@ -135,14 +135,14 @@ const AssessmentInstructions = () => {
               ))}
             </div>
 
-            <MicroLabel size={10.5} tracking="0.13em" style={{ display: 'block', marginBottom: 16 }}>
+            <MicroLabel size={10.5} style={{ display: 'block', marginBottom: 16 }}>
               How it works
             </MicroLabel>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {rules.map((rule, i) => (
                 <div key={rule} style={{ display: 'grid', gridTemplateColumns: '20px 1fr', gap: 16, alignItems: 'start' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-clay)', paddingTop: 2 }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-clay)', paddingTop: 2 }}>
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span style={{ fontSize: 14.5, color: 'var(--color-text-2)', lineHeight: 1.55 }}>{rule}</span>

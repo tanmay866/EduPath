@@ -39,8 +39,8 @@ const TopicProgress = ({ topics = [] }) => {
         label="Progress by topic"
         right={
           retaken.length > 0 && (
-            <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
-              {`${improved} OF ${retaken.length} IMPROVED`}
+            <MicroLabel size={10.5} color="var(--color-text-4)">
+              {`${improved} of ${retaken.length} improved`}
             </MicroLabel>
           )
         }
@@ -54,39 +54,39 @@ const TopicProgress = ({ topics = [] }) => {
           <div
             key={t._id || t.topicName || i}
             style={{
-              padding: '14px 20px',
+              padding: '13px 20px',
               display: 'flex',
               alignItems: 'center',
               gap: 14,
               borderBottom: i === topics.length - 1 ? 'none' : '1px solid var(--color-line-soft)',
             }}
           >
-            <span style={{ flex: 1, fontSize: 15, color: 'var(--color-ink)', minWidth: 0 }}>
+            <span style={{ flex: 1, fontSize: 16, color: 'var(--color-ink)', minWidth: 0 }}>
               {t.topicName}
             </span>
 
             {once ? (
               <>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-text-3)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--color-text-3)' }}>
                   {`${t.latestScore}%`}
                 </span>
-                <MicroLabel size={10} tracking="0.1em" color="var(--color-text-4)" style={{ width: 92, textAlign: 'right' }}>
+                <MicroLabel size={10} color="var(--color-text-4)" style={{ width: 92, textAlign: 'right' }}>
                   Sat once
                 </MicroLabel>
               </>
             ) : (
               <>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-text-4)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--color-text-4)' }}>
                   {`${t.firstScore}%`}
                 </span>
-                <span style={{ color: 'var(--color-text-4)', fontSize: 12 }}>→</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-ink)' }}>
+                <span style={{ color: 'var(--color-text-4)', fontSize: 14 }}>→</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: 'var(--color-ink)' }}>
                   {`${t.latestScore}%`}
                 </span>
                 <span
                   style={{
                     fontFamily: 'var(--font-mono)',
-                    fontSize: 12.5,
+                    fontSize: 16,
                     color: deltaTone(delta),
                     width: 92,
                     textAlign: 'right',

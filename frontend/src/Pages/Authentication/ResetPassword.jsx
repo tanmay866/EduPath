@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { resetPassword } from '../Services/profileService';
 import { clearSession } from '../../utils/session';
 import { getPasswordError, getApiErrorMessage, getPasswordRules } from '../../utils/passwordPolicy';
@@ -118,7 +118,7 @@ const ResetPassword = () => {
         </div>
       </form>
 
-      <p style={{ fontSize: 13, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 14, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
         This link can be used once and expires ten minutes after it was sent.
       </p>
     </AuthShell>

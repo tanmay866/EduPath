@@ -93,7 +93,7 @@ const HistorySidebar = ({
       <CardHeader
         label="Roadmap history"
         right={
-          <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
+          <MicroLabel size={10.5} color="var(--color-text-4)">
             {`${history.length} SAVED`}
           </MicroLabel>
         }
@@ -135,9 +135,15 @@ const HistorySidebar = ({
                 transition: 'background-color 120ms ease',
               }}
             >
-              <div
+              <button
+                type="button"
                 onClick={() => onSelectRoadmap?.(item.roadmap_id)}
                 style={{
+                  width: '100%',
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  textAlign: 'left',
                   display: 'flex',
                   alignItems: 'baseline',
                   justifyContent: 'space-between',
@@ -153,17 +159,17 @@ const HistorySidebar = ({
                   {isCurrent && <Badge tone="green">current</Badge>}
                 </div>
 
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-text-4)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-text-4)' }}>
                   {item.metadata?.generated_at || item.createdAt
                     ? new Date(item.metadata?.generated_at || item.createdAt).toLocaleDateString('en-GB', {
                       day: '2-digit', month: 'short', year: 'numeric',
                     })
                     : '—'}
                 </span>
-              </div>
+              </button>
 
               {/* What tells two same-day plans for the same track apart. */}
-              <div style={{ fontSize: 13.5, color: 'var(--color-text-3)', marginTop: 3 }}>
+              <div style={{ fontSize: 14, color: 'var(--color-text-3)', marginTop: 3 }}>
                 {[
                   item.week_count ? `${item.week_count} ${item.week_count === 1 ? 'week' : 'weeks'}` : null,
                   item.skill_count ? `${item.skill_count} ${item.skill_count === 1 ? 'skill' : 'skills'}` : null,
@@ -173,7 +179,7 @@ const HistorySidebar = ({
 
               {confirming ? (
                 <div style={{ marginTop: 10 }}>
-                  <p style={{ fontSize: 13.5, color: 'var(--color-clay)', margin: '0 0 8px', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 14, color: 'var(--color-clay)', margin: '0 0 8px', lineHeight: 1.5 }}>
                     {item.progress && !item.progress.isEmpty
                       ? `Deleting this also deletes ${progressLine(item.progress)}. This cannot be undone.`
                       : 'Delete this roadmap? This cannot be undone.'}
@@ -181,7 +187,7 @@ const HistorySidebar = ({
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <Button
                       variant="destructive"
-                      style={{ padding: '7px 14px', fontSize: 13.5 }}
+                      style={{ padding: '7px 14px', fontSize: 14 }}
                       disabled={busy}
                       onClick={() => remove(item)}
                     >
@@ -207,7 +213,7 @@ const HistorySidebar = ({
               ) : (
                 // Not offered rather than offered and refused: the reason it
                 // cannot go is also the way to make it deletable.
-                <div style={{ fontSize: 13, color: 'var(--color-text-4)', marginTop: 8 }}>
+                <div style={{ fontSize: 14, color: 'var(--color-text-4)', marginTop: 8 }}>
                   The plan you are working from. Generate a new one to retire it.
                 </div>
               )}
@@ -223,7 +229,7 @@ const HistorySidebar = ({
         <div style={{ padding: '14px 20px', borderTop: '1px solid var(--color-line)' }}>
           {confirmingSweep ? (
             <>
-              <p style={{ fontSize: 13.5, color: 'var(--color-clay)', margin: '0 0 8px', lineHeight: 1.5 }}>
+              <p style={{ fontSize: 14, color: 'var(--color-clay)', margin: '0 0 8px', lineHeight: 1.5 }}>
                 {`Delete ${superseded.length} superseded plans`}
                 {sweepProgress.ticks || sweepProgress.skillsDone
                   ? `, and with them ${progressLine({ ...sweepProgress, isEmpty: false })}`
@@ -233,7 +239,7 @@ const HistorySidebar = ({
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <Button
                   variant="destructive"
-                  style={{ padding: '7px 14px', fontSize: 13.5 }}
+                  style={{ padding: '7px 14px', fontSize: 14 }}
                   disabled={sweeping}
                   onClick={sweep}
                 >

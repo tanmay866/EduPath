@@ -41,7 +41,7 @@ export const storeSession = (token, user = {}) => {
   // Profile pictures live only in Cloudinary; the URL is derived from the id.
   // An existing value is kept so a freshly uploaded picture is not overwritten
   // with the derived URL.
-  if (!sessionStorage.getItem('profilePicture') && user.id) {
+  if (sessionStorage.getItem('profilePicture') === null && user.id) {
     sessionStorage.setItem('profilePicture', `${CLOUDINARY_AVATAR_BASE}/${user.id}`);
   }
 

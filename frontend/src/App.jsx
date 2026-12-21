@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react'
+import React, { Suspense, lazy, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 
 /**
@@ -62,7 +62,6 @@ const PublicPortfolio = lazy(() => import('./Pages/PublicPortfolio'))
 
 // Assessment Hub Components
 const AssessmentHub = lazy(() => import('./Pages/AssessmentHub/AssessmentHub'))
-const SkillAssessment = lazy(() => import('./Pages/AssessmentHub/SkillAssessment'))
 const AptitudeTest = lazy(() => import('./Pages/AssessmentHub/AptitudeTest'))
 const CSFundamentals = lazy(() => import('./Pages/AssessmentHub/CSFundamentals'))
 const AIMockInterview = lazy(() => import('./Pages/AssessmentHub/AIMockInterview'))
@@ -82,11 +81,12 @@ const SystemSettings = lazy(() => import('./Admin/pages/SystemSettings'))
 const AdminFeedback = lazy(() => import('./Admin/pages/Feedback'))
 
 //comman components
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { Messages } from './design/message';
 import ScrollToTop from './component/ScrollToTop';
 import ChunkErrorBoundary from './component/ChunkErrorBoundary';
 import { Loading } from './design';
+import { applyCareerLine } from './design/careerLine';
+import { useAuth } from './Pages/Context/useAuth';
 
 const PageLoading = () => <Loading style={{ padding: '120px 20px' }} />
 
@@ -107,6 +107,20 @@ const Chrome = ({ children }) => (
   </>
 )
 
+/**
+ * Colours the page for the learner's career.
+ *
+ * A component of its own so that App does not subscribe to the session. App
+ * picks the admin or learner routes once, on load; re-running that choice when
+ * a session refreshes or expires would swap the routes under an open page and
+ * leave it blank.
+ */
+const CareerLine = () => {
+  const { user } = useAuth()
+  useEffect(() => { applyCareerLine(user?.target_role) }, [user?.target_role])
+  return null
+}
+
 const App = () => {
 
   const selectedRole = sessionStorage.getItem('role');
@@ -117,19 +131,8 @@ const App = () => {
       <div style={{ background: 'var(--color-paper)', minHeight: '100vh' }}>
         {/* Admin Routes */}
 
-        <ToastContainer
-          position="top-right"
-          autoClose={5000}
-          hideProgressBar={false}
-          newestOnTop={false}
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss
-          draggable
-          pauseOnHover
-          theme='dark'
-          toastClassName="toast-glass"
-        />
+        <CareerLine />
+        <Messages />
 
         <ScrollToTop />
         <ChunkErrorBoundary>
@@ -154,19 +157,8 @@ const App = () => {
     return (
       <div style={{ background: 'var(--color-paper)', minHeight: '100vh' }}>
 
-        <ToastContainer
-          position="bottom-right"
-          autoClose={5000}
-          hideProgressBar={false}
-          newestOnTop={false}
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss
-          draggable
-          pauseOnHover
-          theme='dark'
-          toastClassName="toast-glass"
-        />
+        <CareerLine />
+        <Messages />
 
         <ScrollToTop />
         <ChunkErrorBoundary>
@@ -218,7 +210,7 @@ const App = () => {
               chrome entirely (LearnerShell's own sidebar and header) since
               they're for browsing, not mid-attempt. */}
           <Route path="/assessment-hub" element={<RequiresAuth><AssessmentHub /></RequiresAuth>} />
-          <Route path="/assessment-hub/skill" element={<RequiresAuth><SkillAssessment /></RequiresAuth>} />
+          <Route path="/assessment-hub/skill" element={<Navigate to="/assessment/quiz" replace />} />
           <Route path="/assessment-hub/aptitude" element={<RequiresAuth><AptitudeTest /></RequiresAuth>} />
           <Route path="/assessment-hub/aptitude/results" element={<RequiresAuth><PracticeResults type="aptitude" label="Aptitude" retakePath="/assessment-hub/aptitude" /></RequiresAuth>} />
           <Route path="/assessment-hub/aptitude/results/:resultId" element={<RequiresAuth><PracticeResultDetail type="aptitude" /></RequiresAuth>} />

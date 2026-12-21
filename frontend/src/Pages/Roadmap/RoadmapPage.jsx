@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '../../design/toast';
 import { Map, Zap, ArrowLeft, Clock } from 'lucide-react';
 import {
   generateRoadmap,
@@ -16,8 +16,7 @@ import { getInterviewHistory } from '../Services/interviewResultService';
 import HistorySidebar from './components/HistorySidebar';
 import RoadmapForm    from './components/RoadmapForm';
 import RoadmapTimeline from './components/RoadmapTimeline';
-import { LearnerShell, StatStrip, Button, MicroLabel } from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import { LearnerShell, Button } from '../../design';
 
 /* ── helpers ─────────────────────────────────────────────────────── */
 const getErrorMessage = (error, fallback) => {
@@ -87,8 +86,7 @@ const RoadmapPage = () => {
   const summary = useMemo(() => {
     const skills    = roadmapData?.skills || [];
     const completed = skills.filter(s => s.status === 'completed').length;
-    const pending   = skills.length - completed;
-    return { total: skills.length, completed, pending, duration: roadmapData?.duration || 0 };
+    return { total: skills.length, completed, duration: roadmapData?.duration || 0 };
   }, [roadmapData]);
 
   /* data loading */
@@ -235,47 +233,25 @@ const RoadmapPage = () => {
   // rendered its own page chrome and is redundant under the learner shell.
 
   /* ── Generator form view ─────────────────────────────────────── */
-  return (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Learner"
-      title="Roadmap"
-      note={sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
-      {/* Full-bleed stat strip, per §7 Roadmap. */}
-      <StatStrip
-        cellPadding="18px 26px"
-        items={[
-          { label: 'Total skills', value: summary.total },
-          { label: 'Completed', value: summary.completed },
-          { label: 'Remaining', value: summary.pending },
-          { label: 'Est. weeks', value: summary.duration || '—' },
-        ]}
-      />
+  const role = history.find((h) => h.roadmap_id === selectedRoadmapId)?.target_role || profile?.target_role;
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <MicroLabel size={10.5} tracking="0.13em">
-          {showHistory ? 'Roadmap history' : 'Your generated roadmap'}
-        </MicroLabel>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <Button
-            variant="secondary"
-            style={{ padding: '9px 16px', fontSize: 13.5 }}
-            onClick={() => (showHistory ? setShowHistory(false) : handleOpenHistory())}
-          >
-            {showHistory ? 'Back to roadmap' : 'History'}
+  return (
+    <LearnerShell heading={(
+      <div className="shell__head">
+        <div>
+          <h1 className="shell__title">{showHistory ? 'Earlier plans' : role || 'Your plan'}</h1>
+          <p>
+            {!showHistory && summary.total > 0 && `${summary.completed} of ${summary.total} skills done`}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Button variant="secondary" onClick={() => (showHistory ? setShowHistory(false) : handleOpenHistory())}>
+            {showHistory ? 'Back to your plan' : 'Earlier plans'}
           </Button>
-          <Button
-            variant="attention"
-            onClick={handleBackToForm}
-          >
-            Generate new
-          </Button>
+          {!showHistory && roadmapData && <Button variant="secondary" onClick={handleBackToForm}>Make a new plan</Button>}
         </div>
       </div>
-
+    )}>
       {/* History, else the form when nothing is loaded, else the timeline.
           "Generate new" clears roadmapData, which is what reveals the form. */}
       {showHistory ? (
@@ -298,6 +274,7 @@ const RoadmapPage = () => {
         />
       ) : (
         <RoadmapTimeline
+          planRole={role}
           roadmapData={roadmapData}
           isRoadmapLoading={isRoadmapLoading}
           updatingSkill={updatingSkill}

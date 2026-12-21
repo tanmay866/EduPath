@@ -1,125 +1,88 @@
 import React from 'react';
+import { LETTERS, LETTER_SCALE, LOCKUP, MARK_DOT, MARK_PATH, MARK_VIEWBOX } from './logo';
 
-/**
- * Spec §5 — the small marks that replace icons.
- *
- * The spec allows no icons: "Mono micro-labels and geometric primitives replace
- * them." Everything here is a rectangle, a square or a run of mono text.
- */
+/** Small shared marks: the logo, labels, badges, markers and progress. */
 
-/* ── Logo ─────────────────────────────────────────────────────────────────
-   Square container filled ink holding three bars at 7 / 11 / 15px in the
-   inverse colour. On dark the square is white and the bars are ink. */
-export const Logo = ({ size = 28, dark = false }) => (
-  <span
-    style={{
-      width: size,
-      height: size,
-      background: dark ? '#fff' : 'var(--color-ink)',
-      display: 'flex',
-      alignItems: 'flex-end',
-      justifyContent: 'center',
-      gap: 3,
-      padding: '6px 5px',
-      flexShrink: 0,
-    }}
-    aria-hidden="true"
+const Mark = () => (
+  <>
+    <circle {...MARK_DOT} />
+    <path d={MARK_PATH} />
+  </>
+);
+
+const brandStyle = { flexShrink: 0, fill: 'var(--color-ink)' };
+
+/** The book mark on its own. Pass `title` when nothing beside it names the product. */
+export const Logo = ({ size = 28, title }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox={MARK_VIEWBOX}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
+    style={brandStyle}
   >
-    {[7, 11, 15].map((h) => (
-      <span
-        key={h}
-        style={{ width: 4, height: h, background: dark ? 'var(--color-ink)' : '#fff' }}
-      />
+    <Mark />
+  </svg>
+);
+
+/** Mark and outlined name together; `size` is the height in px. */
+export const Wordmark = ({ size = 24 }) => (
+  <svg
+    width={(size * LOCKUP.width) / LOCKUP.height}
+    height={size}
+    viewBox={`0 0 ${LOCKUP.width} ${LOCKUP.height}`}
+    role="img"
+    aria-label="EduPath"
+    style={{ ...brandStyle, display: 'block' }}
+  >
+    <g transform={LOCKUP.markTransform}>
+      <Mark />
+    </g>
+    {LETTERS.map(({ x, y, d }) => (
+      <path key={x} transform={`translate(${x} ${y}) scale(${LETTER_SCALE} -${LETTER_SCALE})`} d={d} />
     ))}
-  </span>
+  </svg>
 );
 
-/** Logo plus wordmark. Wordmark is Newsreader, 11–12px beside the mark. */
-export const Wordmark = ({ size = 28, dark = false, label = 'EduPath', labelSize = 24 }) => (
-  <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-    <Logo size={size} dark={dark} />
-    <span
-      style={{
-        fontFamily: 'var(--font-display)',
-        fontSize: labelSize,
-        fontWeight: 400,
-        letterSpacing: '-0.01em',
-        color: dark ? '#fff' : 'var(--color-ink)',
-        lineHeight: 1,
-      }}
-    >
-      {label}
-    </span>
-  </span>
-);
+const MIN_LABEL_SIZE = 14;
 
-/* ── Micro label ──────────────────────────────────────────────────────────
-   Mono caps, 10.5–11px, tracked 0.12–0.14em. The workhorse label of the
-   whole system: card headers, stat cells, section headings. */
-export const MicroLabel = ({ children, size = 11, tracking = '0.12em', color = 'var(--color-text-3)', as: Tag = 'span', style, ...rest }) => (
-  <Tag
-    style={{
-      fontFamily: 'var(--font-mono)',
-      fontSize: size,
-      letterSpacing: tracking,
-      textTransform: 'uppercase',
-      color,
-      ...style,
-    }}
-    {...rest}
-  >
+export const MicroLabel = ({ children, size = MIN_LABEL_SIZE, color = 'var(--color-text-3)', as: Tag = 'span', style, ...rest }) => (
+  <Tag style={{ fontSize: Math.max(size, MIN_LABEL_SIZE), color, ...style }} {...rest}>
     {children}
   </Tag>
 );
 
-/* ── Badge ────────────────────────────────────────────────────────────────
-   Mono 11px / 0.1em, 4px 8px, 1px solid — border and text the same colour. */
+/** A word that carries a state. The word says it; the colour only helps. */
 const BADGE_TONES = {
   green: 'var(--color-green)',
   clay: 'var(--color-clay)',
   amber: 'var(--color-amber)',
-  muted: 'var(--color-text-4)',
+  muted: 'var(--color-text-3)',
 };
 
-export const Badge = ({ children, tone = 'muted' }) => {
-  const color = BADGE_TONES[tone] || BADGE_TONES.muted;
+export const Badge = ({ children, tone = 'muted' }) => (
+  <span style={{ fontSize: 14, fontWeight: 500, color: BADGE_TONES[tone] || BADGE_TONES.muted, whiteSpace: 'nowrap' }}>
+    {children}
+  </span>
+);
+
+/** A stop on the line: filled when done, open otherwise. */
+const STATUS_COLOURS = {
+  done: ['var(--color-ink)', 'var(--color-ink)'],
+  current: ['var(--line)', 'var(--line)'],
+  correct: ['var(--color-green)', 'var(--color-green)'],
+  wrong: ['var(--color-clay)', '#fff'],
+  future: ['var(--color-line-btn)', '#fff'],
+};
+
+export const StatusBox = ({ status = 'future', size = 10 }) => {
+  const [edge, fill] = STATUS_COLOURS[status] || STATUS_COLOURS.future;
   return (
     <span
-      style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: 11,
-        letterSpacing: '0.1em',
-        padding: '4px 8px',
-        border: `1px solid ${color}`,
-        color,
-        textTransform: 'uppercase',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {children}
-    </span>
+      aria-hidden="true"
+      style={{ width: size, height: size, flexShrink: 0, display: 'block', borderRadius: '50%', border: `1.5px solid ${edge}`, background: fill }}
+    />
   );
-};
-
-/* ── Status box ───────────────────────────────────────────────────────────
-   11px square. Done: filled green. Current: filled amber. Future: transparent
-   with a line-btn border. Review lists use a 10px variant with no border. */
-export const StatusBox = ({ status = 'future', size = 11 }) => {
-  const style = { width: size, height: size, flexShrink: 0, display: 'block' };
-
-  if (status === 'done') {
-    Object.assign(style, { background: 'var(--color-green)', border: '1px solid var(--color-green)' });
-  } else if (status === 'current') {
-    Object.assign(style, { background: 'var(--color-amber)', border: '1px solid var(--color-amber)' });
-  } else if (status === 'correct') {
-    Object.assign(style, { background: 'var(--color-green)' });
-  } else if (status === 'wrong') {
-    Object.assign(style, { background: 'var(--color-clay)' });
-  } else {
-    Object.assign(style, { background: 'transparent', border: '1px solid var(--color-line-btn)' });
-  }
-
-  return <span style={style} aria-hidden="true" />;
 };
 
 /* ── Progress bar ─────────────────────────────────────────────────────────
@@ -136,28 +99,26 @@ const BAR_TONES = {
 export const ProgressBar = ({ value = 0, height = 5, tone = 'navy' }) => {
   const pct = Math.max(0, Math.min(100, Number(value) || 0));
   return (
-    <div style={{ height, background: 'var(--color-bar-empty)', width: '100%' }}>
+    <div style={{ height, background: 'var(--color-bar-empty)', width: '100%', borderRadius: 99, overflow: 'hidden' }}>
       <div style={{ height, width: `${pct}%`, background: BAR_TONES[tone] || BAR_TONES.navy }} />
     </div>
   );
 };
 
-/* ── Avatar ───────────────────────────────────────────────────────────────
-   Navy square with white mono initials. Used in the learner header (32px)
-   and on the profile screen (60px). Never a circle. */
+/** Initials on the learner's line colour. */
 export const Avatar = ({ initials = '', size = 32, fontSize }) => (
   <span
     style={{
       width: size,
       height: size,
-      background: 'var(--color-navy)',
+      borderRadius: '50%',
+      background: 'var(--line)',
       color: '#fff',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontFamily: 'var(--font-mono)',
-      fontSize: fontSize || Math.round(size * 0.375),
-      letterSpacing: '0.06em',
+      fontWeight: 600,
+      fontSize: fontSize || Math.round(size * 0.4),
       flexShrink: 0,
     }}
   >

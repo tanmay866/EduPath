@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import './ProfilePage.css';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getProfile, updateProfile, uploadProfilePicture } from '../Services/profileService';
+import { getProfile, updateProfile, deleteProfilePicture, uploadProfilePicture } from '../Services/profileService';
 import { getProfilePictureUrl } from '../../utils/cloudinaryHelper';
 import {
-  LearnerShell, Card, Button, Input, InlineMessage, MicroLabel,
+  LearnerShell, Card, Button, Input, InlineMessage,
   Avatar, Badge, Modal, PhoneInput,
 } from '../../design';
 import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
@@ -16,53 +17,23 @@ const toSkillList = (value) =>
     .map((skill) => String(skill || '').trim())
     .filter(Boolean);
 
-/**
- * Spec §7 Profile.
- *
- * Centred 860px, one card: a 28px/30px header with a 60 × 60px navy square,
- * a Newsreader 30px name and a 14.5px meta line, with a secondary action
- * right; a three-cell stat strip at 18px 30px; then a mono section label above
- * one bordered group whose rows are 17px 20px, each a title plus detail on the
- * left and its control on the right.
- *
- * The spec's row controls are steppers and toggles because its profile is a
- * preferences screen. This one edits identity, so most rows carry the field
- * they describe. The photo crop is square rather than circular — nothing in
- * this design system is round.
- */
-
-const ROW = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 24,
-  // The control used to be a hard 300px beside the label. On a phone that is
-  // wider than the row, so the pair wraps and the control takes the line.
-  flexWrap: 'wrap',
-  padding: '17px 20px',
-  borderBottom: '1px solid var(--color-line-soft)',
+const ProfileField = ({ title, detail, children }) => {
+  const id = React.useId();
+  return (
+    <div className="profile-field">
+      <label htmlFor={id}>{title}</label>
+      {React.cloneElement(children, { id, 'aria-describedby': detail ? id + '-hint' : undefined })}
+      {detail && <small id={id + '-hint'}>{detail}</small>}
+    </div>
+  );
 };
 
-const Row = ({ title, detail, titleTone, children, last = false }) => (
-  <div style={{ ...ROW, borderBottom: last ? 'none' : ROW.borderBottom }}>
-    <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 15.5, fontWeight: 500, color: titleTone || 'var(--color-ink)' }}>{title}</div>
-      {detail && <div style={{ fontSize: 14, color: 'var(--color-text-3)', marginTop: 3 }}>{detail}</div>}
-    </div>
-    <div style={{ flex: '1 1 260px', maxWidth: 300, minWidth: 0 }}>{children}</div>
-  </div>
-);
-
-const ZOOM_CELL = {
-  border: '1px solid var(--color-line-btn)',
-  background: '#fff',
-  padding: '8px 12px',
-  cursor: 'pointer',
-  fontFamily: 'var(--font-mono)',
-  fontSize: 13,
-  color: 'var(--color-ink)',
-  lineHeight: 1,
-  borderRadius: 0,
+// Keep the crop center in source pixels so zoom preserves the focal point.
+const cropFor = (image, zoom, center) => {
+  const { naturalWidth: w, naturalHeight: h } = image;
+  const size = Math.min(w, h) / zoom;
+  const start = (point, length) => Math.max(0, Math.min(length - size, point - size / 2));
+  return { x: start(center.x, w), y: start(center.y, h), size };
 };
 
 const SELECT_STYLE = {
@@ -73,8 +44,7 @@ const SELECT_STYLE = {
   color: 'var(--color-ink)',
   background: '#fff',
   border: '1px solid var(--color-line-input)',
-  borderRadius: 0,
-  outline: 'none',
+  borderRadius: 8,
 };
 
 const ProfilePage = () => {
@@ -86,14 +56,15 @@ const ProfilePage = () => {
   const [imageLoadError, setImageLoadError] = useState(false);
 
   // Image Editor Modal State
-  const [showImageEditor, setShowImageEditor] = useState(false);
-  const [tempImage, setTempImage] = useState(null);
-  const [imageScale, setImageScale] = useState(1);
-  const [imagePosition, setImagePosition] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [image, setImage] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [center, setCenter] = useState({ x: 0, y: 0 });
+  const drag = useRef(null);
   const canvasRef = useRef(null);
-  const imageRef = useRef(null);
 
   // Profile Data
   const { roles: careerRoles } = useCareerRoles();
@@ -134,7 +105,7 @@ const ProfilePage = () => {
 
         // Get userId from sessionStorage to construct Cloudinary URL
         const userId = sessionStorage.getItem('userId');
-        const profilePictureUrl = sessionStorage.getItem('profilePicture') ||
+        const profilePictureUrl = sessionStorage.getItem('profilePicture') ??
                                   (userId ? getProfilePictureUrl(userId) : '');
 
         // Update state
@@ -182,7 +153,7 @@ const ProfilePage = () => {
       const role = sessionStorage.getItem('role') || 'student';
       const target_role = sessionStorage.getItem('targetRole') || '';
       const userId = sessionStorage.getItem('userId');
-      const profilePicture = sessionStorage.getItem('profilePicture') ||
+      const profilePicture = sessionStorage.getItem('profilePicture') ??
                             (userId ? getProfilePictureUrl(userId) : '');
 
       setProfileData({ firstName, lastName, email, phone, skills, role, target_role, profilePicture });
@@ -229,150 +200,120 @@ const ProfilePage = () => {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setTempImage(reader.result);
-        setShowImageEditor(true);
-        setImageScale(1);
-        setImagePosition({ x: 0, y: 0 });
-      };
-      reader.readAsDataURL(file);
+      openPhoto(URL.createObjectURL(file), true);
+      e.target.value = '';
+    }
+  };
+
+  const openPhoto = async (url, local = false) => {
+    setOpening(true);
+    setPhotoError('');
+    setError('');
+    setMessage('');
+    const photo = new Image();
+    if (!local) photo.crossOrigin = 'anonymous';
+    try {
+      photo.src = url;
+      await photo.decode();
+      resetCrop(photo);
+      setImage(photo);
+    } catch {
+      setError(local ? 'Could not open this photo. Try a JPEG or PNG.' : 'Could not load your saved photo. Please try again.');
+    } finally {
+      if (local) URL.revokeObjectURL(url);
+      setOpening(false);
+    }
+  };
+
+  const applyPhoto = (url) => {
+    setProfileData(prev => ({ ...prev, profilePicture: url }));
+    setImageLoadError(false);
+    // An empty value marks a confirmed removal. Missing values use the legacy URL.
+    sessionStorage.setItem('profilePicture', url);
+    window.dispatchEvent(new Event('sessionStorageUpdated'));
+  };
+
+  const removePhoto = async () => {
+    setRemoving(true);
+    setPhotoError('');
+    try {
+      const response = await deleteProfilePicture();
+      if (!response.success) throw new Error(response.message);
+      applyPhoto('');
+      setConfirmRemoval(false);
+      setMessage('Profile photo removed');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (err) {
+      setPhotoError(err.message || 'Could not remove your photo. Try again.');
+    } finally {
+      setRemoving(false);
     }
   };
 
   const handleSaveEditedImage = async () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const image = imageRef.current;
-
-    if (!image) return;
-
-    // Square crop — the avatar is a square everywhere in this design system.
-    const size = 300;
-    canvas.width = size;
-    canvas.height = size;
-    ctx.clearRect(0, 0, size, size);
-
-    const scaledWidth = image.width * imageScale;
-    const scaledHeight = image.height * imageScale;
-    const x = (size - scaledWidth) / 2 + imagePosition.x;
-    const y = (size - scaledHeight) / 2 + imagePosition.y;
-
-    ctx.drawImage(image, x, y, scaledWidth, scaledHeight);
-
-    // Get the cropped image as data URL
-    const croppedImage = canvas.toDataURL('image/png');
+    // The circular guide is CSS only. Upload the same square pixels shown underneath.
+    const croppedImage = canvasRef.current.toDataURL('image/png');
 
     // Upload to Cloudinary
     setUploadingPicture(true);
-    setError('');
+    setPhotoError('');
 
     try {
       const response = await uploadProfilePicture(croppedImage);
 
       if (response.success) {
-        // Update profile data with Cloudinary URL
-        setProfileData(prev => ({
-          ...prev,
-          profilePicture: response.data.profilePicture
-        }));
-
-        // Reset image load error since we have a new valid image
-        setImageLoadError(false);
-
-        // Update sessionStorage
-        sessionStorage.setItem('profilePicture', response.data.profilePicture);
-
-        // Notify other components that sessionStorage has been updated
-        window.dispatchEvent(new Event('sessionStorageUpdated'));
-
+        applyPhoto(response.data.profilePicture);
         setMessage('Profile picture updated');
         setTimeout(() => setMessage(''), 3000);
 
-        // Close editor
-        setShowImageEditor(false);
-        setTempImage(null);
+        setImage(null);
+      } else {
+        setPhotoError(response.message || 'Could not save this photo. Try again.');
       }
     } catch (err) {
       console.error('Upload error:', err);
-      setError(err.message || 'Failed to upload profile picture');
-      setTimeout(() => setError(''), 3000);
+      setPhotoError(err.message || 'Failed to upload profile picture');
+
     } finally {
       setUploadingPicture(false);
     }
   };
 
   const handleCancelImageEdit = () => {
-    setShowImageEditor(false);
-    setTempImage(null);
-    setImageScale(1);
-    setImagePosition({ x: 0, y: 0 });
-    setIsDragging(false);
-    // Reset file input
-    const input = document.getElementById('profile-picture-input');
-    if (input) input.value = '';
+    if (uploadingPicture) return;
+    setImage(null);
+    setError('');
+    drag.current = null;
   };
 
-  const handleMouseDown = (e) => {
-    setIsDragging(true);
-    setDragStart({
-      x: e.clientX - imagePosition.x,
-      y: e.clientY - imagePosition.y
-    });
+  const resetCrop = (photo) => {
+    setZoom(1);
+    setCenter({ x: photo.naturalWidth / 2, y: photo.naturalHeight / 2 });
+    drag.current = null;
   };
 
-  const handleMouseMove = (e) => {
-    if (!isDragging) return;
-
-    const newX = e.clientX - dragStart.x;
-    const newY = e.clientY - dragStart.y;
-
-    setImagePosition({ x: newX, y: newY });
+  const updateCrop = (scale, point) => {
+    if (uploadingPicture) return;
+    const next = Math.max(1, Math.min(5, scale));
+    const { x, y, size } = cropFor(image, next, point);
+    setCenter({ x: x + size / 2, y: y + size / 2 });
+    setZoom(next);
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const drawPreview = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const image = imageRef.current;
+  useLayoutEffect(() => {
     if (!image) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const { x, y, size } = cropFor(image, zoom, center);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, x, y, size, size, 0, 0, canvas.width, canvas.height);
+  }, [image, zoom, center]);
 
-    const size = 300;
-    canvas.width = size;
-    canvas.height = size;
-
-    ctx.clearRect(0, 0, size, size);
-    ctx.fillStyle = '#F4F2ED';
-    ctx.fillRect(0, 0, size, size);
-
-    const scaledWidth = image.width * imageScale;
-    const scaledHeight = image.height * imageScale;
-    const x = (size - scaledWidth) / 2 + imagePosition.x;
-    const y = (size - scaledHeight) / 2 + imagePosition.y;
-
-    ctx.drawImage(image, x, y, scaledWidth, scaledHeight);
-  }, [imageScale, imagePosition]);
-
-  // Redraws the crop preview whenever the picture, the zoom or the drag
-  // position changes. drawPreview reads imageScale and imagePosition, so it
-  // has to be a dependency rather than a function captured on first render —
-  // otherwise dragging or zooming repaints the canvas using the values from
-  // whenever the editor was opened.
-  useEffect(() => {
-    if (!tempImage || !showImageEditor) return;
-
-    const img = new Image();
-    img.onload = () => {
-      imageRef.current = img;
-      drawPreview();
-    };
-    img.src = tempImage;
-  }, [tempImage, showImageEditor, drawPreview]);
+  const movePhoto = (dx, dy, origin = center) => {
+    const ratio = cropFor(image, zoom, center).size / canvasRef.current.getBoundingClientRect().width;
+    updateCrop(zoom, { x: origin.x - dx * ratio, y: origin.y - dy * ratio });
+  };
 
   const handleImageClick = () => {
     document.getElementById('profile-picture-input').click();
@@ -428,6 +369,8 @@ const ProfilePage = () => {
         sessionStorage.setItem('skills', updatedProfile.skills ?? profileData.skills);
         sessionStorage.setItem('targetRole', updatedProfile.target_role ?? profileData.target_role);
         sessionStorage.setItem('profileComplete', updatedProfile.profile_complete ? '1' : '0');
+        // The career colour and the menus read the session, so tell them it changed.
+        window.dispatchEvent(new Event('sessionStorageUpdated'));
 
         setTimeout(() => setMessage(''), 3000);
       }
@@ -449,6 +392,7 @@ const ProfilePage = () => {
     ? profileData.skills.split(',').map((s) => s.trim()).filter(Boolean).length
     : 0;
 
+  const hasPhoto = Boolean(profileData.profilePicture && !imageLoadError);
   const stats = [
     { label: 'Login ID', value: loginId, mono: true },
     { label: 'Target role', value: profileData.target_role || 'Not set' },
@@ -464,115 +408,70 @@ const ProfilePage = () => {
       initials={sessionInitials()}
       footLabel={sessionLoginId()}
     >
-      <div style={{ maxWidth: 860, margin: '0 auto', width: '100%' }}>
+      <div className="profile-page">
         {message && <InlineMessage tone="success" style={{ marginBottom: 22 }}>{message}</InlineMessage>}
         {error && <InlineMessage tone="error" style={{ marginBottom: 22 }}>{error}</InlineMessage>}
 
-        <Card>
-          {/* Header */}
-          <div
-            style={{
-              padding: '28px 30px',
-              borderBottom: '1px solid var(--color-line)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 20,
-            }}
-          >
-            <input
-              type="file"
-              id="profile-picture-input"
-              accept="image/*"
-              onChange={handleImageUpload}
-              style={{ display: 'none' }}
-            />
-
-            {profileData.profilePicture && !imageLoadError ? (
-              <img
-                src={profileData.profilePicture}
-                alt=""
-                onError={() => setImageLoadError(true)}
-                onLoad={() => setImageLoadError(false)}
-                style={{ width: 60, height: 60, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-line)' }}
+        <div className="profile-layout">
+          <Card className="profile-summary">
+            <div className="profile-identity">
+              <input
+                type="file"
+                id="profile-picture-input"
+                accept="image/*"
+                onChange={handleImageUpload}
+                style={{ display: 'none' }}
               />
-            ) : (
-              <Avatar initials={initials} size={60} fontSize={20} />
-            )}
 
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 30,
-                  fontWeight: 400,
-                  letterSpacing: '-0.015em',
-                  lineHeight: 1.1,
-                  margin: 0,
-                  color: 'var(--color-ink)',
-                }}
-              >
-                {fullName}
-              </h2>
-              {/* A long address beside the badge is wider than a phone, so
-                  the pair wraps and the address is free to break. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 14.5, color: 'var(--color-text-3)', wordBreak: 'break-word', minWidth: 0 }}>
-                  {profileData.email}
-                </span>
+              {hasPhoto ? (
+                <img
+                  src={profileData.profilePicture}
+                  alt=""
+                  onError={() => setImageLoadError(true)}
+                  onLoad={() => setImageLoadError(false)}
+                  style={{ width: 60, height: 60, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-line)' }}
+                />
+              ) : (
+                <Avatar initials={initials} size={60} fontSize={20} />
+              )}
+
+              <div>
+                <h2>{fullName}</h2>
+                <p>{profileData.email}</p>
                 <Badge tone="green">Active</Badge>
               </div>
-            </div>
-
-            <Button variant="secondary" onClick={handleImageClick} style={{ flexShrink: 0 }}>
-              {profileData.profilePicture && !imageLoadError ? 'Change photo' : 'Add photo'}
-            </Button>
-          </div>
-
-          {/* Stat strip — inline rather than <StatStrip> because one value is a
-              login ID, which needs mono at a smaller size than 28px. */}
-          <div className="grid-sm-2"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              borderBottom: '1px solid var(--color-line)',
-            }}
-          >
-            {stats.map((stat, i) => (
-              <div
-                key={stat.label}
-                style={{
-                  padding: '18px 30px',
-                  borderRight: i === stats.length - 1 ? 'none' : '1px solid var(--color-line)',
-                }}
-              >
-                <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-3)" style={{ display: 'block', marginBottom: 10 }}>
-                  {stat.label}
-                </MicroLabel>
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: stat.mono ? 17 : 28,
-                    letterSpacing: '-0.02em',
-                    color: 'var(--color-ink)',
-                    textTransform: stat.mono ? 'none' : 'capitalize',
-                  }}
-                >
-                  {stat.value}
-                </span>
+              <div className="profile-photo-actions">
+                <Button variant="secondary" disabled={opening} onClick={handleImageClick}>
+                  {hasPhoto ? 'Change photo' : 'Add photo'}
+                </Button>
+                {hasPhoto && (
+                  <div>
+                    <button type="button" disabled={opening} onClick={() => openPhoto(profileData.profilePicture)}>
+                      {opening ? 'Opening…' : 'Edit photo'}
+                    </button>
+                    <button type="button" disabled={opening} onClick={() => {
+                      setPhotoError('');
+                      setConfirmRemoval(true);
+                    }}>Remove photo</button>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-
-          {/* Editable details */}
-          <form onSubmit={handleSaveProfile}>
-            <div style={{ padding: '22px 20px 0' }}>
-              <MicroLabel size={10.5} tracking="0.13em" style={{ display: 'block', marginBottom: 14 }}>
-                Your details
-              </MicroLabel>
             </div>
+            <dl>
+              {stats.map(({ label, value, mono }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd style={mono ? { fontFamily: 'var(--font-mono)' } : undefined}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <Button variant="quiet" onClick={() => navigate('/settings')}>Account and security</Button>
+          </Card>
 
-            <div style={{ border: '1px solid var(--color-line)', margin: '0 20px' }}>
-              <Row title="First name" detail="Shown on your resume and portfolio.">
+          <form onSubmit={handleSaveProfile}>
+            <Card className="profile-group">
+              <h2>Personal details</h2>
+              <ProfileField title="First name" detail="Shown on your resume and portfolio.">
                 <Input
                   name="firstName"
                   value={profileData.firstName}
@@ -580,9 +479,9 @@ const ProfilePage = () => {
                   placeholder="First name"
                   style={{ padding: '11px 14px' }}
                 />
-              </Row>
+              </ProfileField>
 
-              <Row title="Last name">
+              <ProfileField title="Last name">
                 <Input
                   name="lastName"
                   value={profileData.lastName}
@@ -590,22 +489,26 @@ const ProfilePage = () => {
                   placeholder="Last name"
                   style={{ padding: '11px 14px' }}
                 />
-              </Row>
+              </ProfileField>
 
-              <Row title="Email" detail="Used to sign in. It cannot be changed here.">
+              <ProfileField title="Email" detail="Used to sign in. It cannot be changed here.">
                 <Input value={profileData.email} disabled style={{ padding: '11px 14px', color: 'var(--color-text-4)' }} />
-              </Row>
+              </ProfileField>
 
-              <Row title="Mobile number" detail="Digits only, up to ten.">
+              <ProfileField title="Mobile number" detail="Digits only, up to ten.">
                 <PhoneInput
                   name="phone"
                   value={profileData.phone}
                   onChange={handleProfileChange}
                   inputStyle={{ padding: '11px 14px' }}
                 />
-              </Row>
+              </ProfileField>
 
-              <Row title="Target role" detail="The track your roadmap and assessments are built from.">
+            </Card>
+
+            <Card className="profile-group">
+              <h2>Learning preferences</h2>
+              <ProfileField title="Target role" detail="Shapes your roadmap and assessments.">
                 <select
                   name="target_role"
                   value={profileData.target_role}
@@ -620,9 +523,9 @@ const ProfilePage = () => {
                       <option key={role} value={role}>{role}</option>
                     ))}
                 </select>
-              </Row>
+              </ProfileField>
 
-              <Row title="Experience level" detail="Sets the starting point of your plan.">
+              <ProfileField title="Experience level" detail="Sets the starting point of your plan.">
                 <select
                   name="experience_level"
                   value={profileData.experience_level}
@@ -634,9 +537,9 @@ const ProfilePage = () => {
                   <option value="intermediate">Intermediate</option>
                   <option value="advanced">Advanced</option>
                 </select>
-              </Row>
+              </ProfileField>
 
-              <Row title="Hours per week" detail="How fast your roadmap is paced.">
+              <ProfileField title="Hours per week" detail="Sets your weekly workload.">
                 <Input
                   type="number"
                   name="hours_per_week"
@@ -646,9 +549,9 @@ const ProfilePage = () => {
                   placeholder="10"
                   style={{ padding: '11px 14px' }}
                 />
-              </Row>
+              </ProfileField>
 
-              <Row title="Learning style" detail="What your weekly plan leans on.">
+              <ProfileField title="Learning style" detail="Preferred format for weekly tasks.">
                 <select
                   name="learning_style"
                   value={profileData.learning_style}
@@ -660,13 +563,13 @@ const ProfilePage = () => {
                   <option value="reading">Reading</option>
                   <option value="project">Projects</option>
                 </select>
-              </Row>
+              </ProfileField>
 
               {/* One skills field, not two. This used to write only the
                   display string while the roadmap read a separate array, so
                   editing it here had no effect on the plan. Both are now
                   written from this one input. */}
-              <Row title="Skills you have" detail="Comma separated. Used when building your roadmap." last>
+              <ProfileField title="Skills you have" detail="Separate skills with commas.">
                 <Input
                   name="skills"
                   value={profileData.skills}
@@ -674,29 +577,32 @@ const ProfilePage = () => {
                   placeholder="JavaScript, React, Node.js"
                   style={{ padding: '11px 14px' }}
                 />
-              </Row>
-            </div>
-
-            <div
-              style={{
-                padding: '22px 20px',
-                marginTop: 22,
-                borderTop: '1px solid var(--color-line)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 16,
-              }}
-            >
-              <Button variant="quiet" onClick={() => navigate('/settings')}>Account and security</Button>
-              <Button type="submit" loading={loading} loadingLabel="Saving…">Save changes</Button>
-            </div>
+              </ProfileField>
+            </Card>
+            <Button type="submit" loading={loading} loadingLabel="Saving…">Save changes</Button>
           </form>
-        </Card>
+        </div>
       </div>
 
       <Modal
-        open={showImageEditor}
+        open={confirmRemoval}
+        title="Remove profile photo?"
+        onClose={() => { if (!removing) setConfirmRemoval(false); }}
+        actions={
+          <>
+            <Button variant="secondary" disabled={removing} onClick={() => setConfirmRemoval(false)}>Cancel</Button>
+            <Button variant="destructive" loading={removing} loadingLabel="Removing…" onClick={removePhoto}>Remove</Button>
+          </>
+        }
+      >
+        <div className="photo-removal">
+          Your initials will replace this photo. To restore it, you’ll need to upload it again.
+          {photoError && <InlineMessage tone="error">{photoError}</InlineMessage>}
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(image)}
         onClose={handleCancelImageEdit}
         title="Adjust your photo"
         actions={
@@ -706,31 +612,45 @@ const ProfilePage = () => {
           </>
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <canvas
-            ref={canvasRef}
-            style={{ width: 300, height: 300, border: '1px solid var(--color-line)', cursor: 'move' }}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-          />
-          <p style={{ fontSize: 13.5, color: 'var(--color-text-4)', margin: '10px 0 0' }}>
-            Drag the image to reposition it.
-          </p>
-
-          {/* Zoom — the §5 stepper's collapsed-border shape, but stepping by a
-              tenth so the range is reachable in a few clicks. */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: 20 }}>
-            <MicroLabel size={11} tracking="0.12em">Zoom</MicroLabel>
-            <div style={{ display: 'flex', alignItems: 'stretch' }}>
-              <button type="button" style={ZOOM_CELL} onClick={() => setImageScale((s) => Math.max(0.2, +(s - 0.1).toFixed(1)))} aria-label="Zoom out">−</button>
-              <span style={{ ...ZOOM_CELL, cursor: 'default', padding: '8px 16px', borderLeft: 'none', borderRight: 'none', display: 'flex', alignItems: 'center' }}>
-                {`${Math.round(imageScale * 100)}%`}
-              </span>
-              <button type="button" style={ZOOM_CELL} onClick={() => setImageScale((s) => Math.min(5, +(s + 0.1).toFixed(1)))} aria-label="Zoom in">+</button>
-            </div>
+        <div className="photo-editor">
+          <div className="photo-frame">
+            <canvas
+              width="300" height="300" ref={canvasRef} tabIndex={0}
+              aria-label="Move photo with arrow keys"
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0 || uploadingPicture) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, center };
+              }}
+              onPointerMove={(event) => {
+                const start = drag.current;
+                if (start?.id === event.pointerId) {
+                  movePhoto(event.clientX - start.x, event.clientY - start.y, start.center);
+                }
+              }}
+              onLostPointerCapture={() => { drag.current = null; }}
+              onKeyDown={(event) => {
+                const delta = { ArrowUp: [0, -4], ArrowDown: [0, 4], ArrowLeft: [-4, 0], ArrowRight: [4, 0] }[event.key];
+                if (delta) {
+                  event.preventDefault();
+                  movePhoto(...delta);
+                }
+              }}
+            />
           </div>
+          <p>Drag or use arrow keys to position your photo.</p>
+          <div className="photo-tools">
+            <label htmlFor="photo-zoom">Zoom · {Math.round(zoom * 100)}%</label>
+            <button type="button" disabled={uploadingPicture} onClick={() => resetCrop(image)}>Reset</button>
+          </div>
+          <div className="photo-slider">
+            <button type="button" aria-label="Zoom out" disabled={uploadingPicture || zoom <= 1} onClick={() => updateCrop(zoom - 0.1, center)}>−</button>
+            <input id="photo-zoom" type="range" min="100" max="500" disabled={uploadingPicture}
+              value={Math.round(zoom * 100)} aria-valuetext={Math.round(zoom * 100) + '%'}
+              onChange={(event) => updateCrop(Number(event.target.value) / 100, center)} />
+            <button type="button" aria-label="Zoom in" disabled={uploadingPicture || zoom >= 5} onClick={() => updateCrop(zoom + 0.1, center)}>+</button>
+          </div>
+          {photoError && <InlineMessage tone="error">{photoError}</InlineMessage>}
         </div>
       </Modal>
     </LearnerShell>

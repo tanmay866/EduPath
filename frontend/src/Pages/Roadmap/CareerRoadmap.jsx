@@ -63,7 +63,7 @@ const CareerRoadmap = () => {
   return (
     <EditorialShell>
       <section style={{ padding: '80px 0 0' }}>
-        <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+        <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
           Roadmap
         </MicroLabel>
 
@@ -101,14 +101,14 @@ const CareerRoadmap = () => {
 
         <StatStrip items={FIGURES} style={{ marginBottom: 56 }} />
 
-        <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+        <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
           How it works
         </MicroLabel>
         <IndexRows rows={STEPS} />
       </section>
 
       <section style={{ padding: '56px 0 80px' }}>
-        <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+        <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
           Supported roles
         </MicroLabel>
 
@@ -117,7 +117,7 @@ const CareerRoadmap = () => {
             name: track.name,
             description: track.summary,
             stack: track.stack,
-            meta: `${track.weeks} WKS`,
+            meta: `${track.weeks} weeks`,
           }))}
         />
 
@@ -125,7 +125,7 @@ const CareerRoadmap = () => {
             week and experience. Quoted bare, as they were here, they read as
             fixed. The landing page and the tracks index state the same pace
             from the same constants. */}
-        <p style={{ fontSize: 13.5, color: 'var(--color-text-4)', margin: '14px 0 0', maxWidth: 680 }}>
+        <p style={{ fontSize: 14, color: 'var(--color-text-4)', margin: '14px 0 0', maxWidth: 680 }}>
           {`Week counts assume ${TRACK_PACE_HOURS} h/week from ${TRACK_PACE_LEVEL}. Fewer hours stretches the plan rather than breaking it, and anything you already know is not scheduled at all.`}
         </p>
 

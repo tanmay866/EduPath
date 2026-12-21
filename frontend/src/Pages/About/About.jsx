@@ -71,7 +71,7 @@ const SubHeading = ({ children }) => (
 const About = () => (
   <EditorialShell>
     <section style={{ padding: '80px 0' }}>
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
         About
       </MicroLabel>
 
@@ -152,7 +152,7 @@ const About = () => (
 
       <SubHeading>Who built it</SubHeading>
       <Para>
-        EduPath started as a final-year engineering project at CHARUSAT University and is still
+        EduPath started as a final-year engineering project and is still
         run by the people who built it. If something is broken or wrong, the contact form reaches
         a person.
       </Para>

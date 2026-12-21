@@ -108,7 +108,7 @@ const OnboardingTour = ({ open, onDismiss }) => {
             }}
           />
         ))}
-        <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ marginLeft: 6 }}>
+        <MicroLabel size={10.5} color="var(--color-text-4)" style={{ marginLeft: 6 }}>
           {`${step + 1} / ${STEPS.length}`}
         </MicroLabel>
       </div>

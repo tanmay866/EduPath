@@ -164,7 +164,7 @@ const SystemSettings = () => {
           </Row>
 
           <div style={{ padding: '17px 20px' }}>
-            <MicroLabel size={11} tracking="0.12em" style={{ display: 'block', marginBottom: 8 }}>
+            <MicroLabel size={11} style={{ display: 'block', marginBottom: 8 }}>
               Base prompt
             </MicroLabel>
             <p style={{ margin: '0 0 10px', fontSize: 14, color: 'var(--color-text-3)' }}>
@@ -179,12 +179,11 @@ const SystemSettings = () => {
                 width: '100%',
                 padding: '11px 13px',
                 fontFamily: 'var(--font-mono)',
-                fontSize: 13,
+                fontSize: 14,
                 color: 'var(--color-ink)',
                 background: 'var(--color-surface-field)',
                 border: '1px solid var(--color-line-input)',
-                borderRadius: 0,
-                outline: 'none',
+                borderRadius: 8,
               }}
             />
           </div>

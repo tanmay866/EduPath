@@ -7,23 +7,23 @@ import {
 import { useQuizLogic } from "./hooks/useQuizLogic";
 import { toPositional, fromPositional } from "./answers";
 import QuizLayout from "./components/QuizLayout";
-import {
-  Card, CardHeader, Button, Field, FieldGroup, InlineMessage, Loading, Empty, MicroLabel, type,
-} from "../../../design";
+import { Card, Button, Field, Loading, Empty } from "../../../design";
+import { Page } from "../../AssessmentHub/components/QuizStages";
+import { TestSetup, Choice, QuestionCount } from "../../AssessmentHub/components/TestSetup";
+import { LEVELS, timedSummary } from "../../AssessmentHub/components/setup";
 
-// Native selects have no spec entry; these borrow the Field input treatment so
-// they sit level with the text inputs beside them.
-const SELECT_STYLE = {
-  width: '100%',
-  padding: '13px 14px',
-  fontSize: 15,
-  fontFamily: 'var(--font-sans)',
-  color: 'var(--color-ink)',
-  background: '#fff',
-  border: '1px solid var(--color-line-input)',
-  borderRadius: 0,
-  outline: 'none',
-};
+const EXPERIENCE = [
+  { value: 'beginner', label: 'Up to 1 year' },
+  { value: 'intermediate', label: '1 to 3 years' },
+  { value: 'advanced', label: 'More than 3 years' },
+];
+
+const ABOUT = [
+  ['Written for your level', 'Choosing a topic again rarely gives you the same questions.'],
+  ['One minute per question', 'The clock starts with the test and does not pause.'],
+  ['An explanation for every answer', 'You see the reasoning, right or wrong.'],
+  ['The result shapes your plan', 'Skills you miss move up. Skills you know get shorter.'],
+];
 
 const QuizPage = () => {
   const navigate = useNavigate();
@@ -38,7 +38,7 @@ const QuizPage = () => {
     }
   }, [navigate]);
 
-  // Quiz stages: 'configure', 'instructions', 'quiz'
+  // Quiz stages: 'configure', 'quiz'
   const [stage, setStage] = useState('configure');
 
   const [quizStarted, setQuizStarted] = useState(false);
@@ -74,8 +74,6 @@ const QuizPage = () => {
     setTimer,
     markedForReview = [],
     setMarkedForReview,
-    visitedQuestions = [],
-    setVisitedQuestions,
     setAssessment,
   } = useQuiz() || {};
 
@@ -157,16 +155,7 @@ const QuizPage = () => {
     }
   };
 
-  const handleConfigureNext = () => {
-    if (!quizConfig.topicId) {
-      setError('Please choose a topic first');
-      return;
-    }
-    setError(null);
-    setStage('instructions');
-  };
-
-  const handleStartQuizFromInstructions = async () => {
+  const handleStartQuiz = async () => {
     try {
       setLoading(true);
       setError(null);
@@ -313,7 +302,6 @@ const QuizPage = () => {
     handleSelectOption,
     selectedAnswer,
     handleMarkForReview,
-    isMarked,
     handleSubmitQuizClick,
     handleConfirmSubmit,
     handleTimeUp,
@@ -333,22 +321,6 @@ const QuizPage = () => {
     navigate,
   });
 
-  // Records that the current question has been seen.
-  //
-  // The update is functional so this reads the list React holds rather than
-  // the one captured when the effect was created — the previous version
-  // closed over `visitedQuestions` while leaving it out of the dependencies,
-  // so a question visited after any other write to the list could be appended
-  // to a stale copy and silently drop the entries in between.
-  useEffect(() => {
-    if (stage !== 'quiz' || !setVisitedQuestions) return;
-    if (!assessment?.questions?.[currentQuestionIndex]) return;
-
-    setVisitedQuestions((prev = []) =>
-      prev.includes(currentQuestionIndex) ? prev : [...prev, currentQuestionIndex]
-    );
-  }, [currentQuestionIndex, assessment, stage, setVisitedQuestions]);
-
   useEffect(() => {
     if (!quizStarted || stage !== 'quiz') return;
 
@@ -361,188 +333,96 @@ const QuizPage = () => {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [quizStarted, stage]);
 
-  // Stage 1: Configuration Form
+  // Stage 1: setting it up
   if (stage === 'configure') {
     return (
-      <div style={{ background: 'var(--color-paper)', minHeight: '100vh', padding: '48px 32px' }}>
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <Card>
-            <CardHeader label="Configure assessment" />
-            <div style={{ padding: '32px 34px' }}>
-              <h1 style={{ ...type.question, margin: 0, color: 'var(--color-ink)' }}>
-                Set up your assessment
-              </h1>
+      <TestSetup
+        art="skill"
+        title="Skill assessment"
+        intro="Pick one topic and find out where you really stand in it."
+        about={ABOUT}
+        resultsPath="/assessment/result"
+        summary={timedSummary(quizConfig.questionCount)}
+        marks={quizConfig.questionCount}
+        error={error}
+        loading={loading}
+        loadingLabel="Preparing questions…"
+        disabled={!quizConfig.topicId}
+        onStart={handleStartQuiz}
+      >
+        {loadingTopics ? <Loading label="Loading topics" /> : (
+          /* Grouped, not filtered: the topics that matter for your track come
+             first, but every topic stays selectable. */
+          <Field
+            label="Topic"
+            help={recommendedTopics.length > 0
+              ? `Suggested for ${sessionStorage.getItem('targetRole')}. You can pick any topic.`
+              : undefined}
+          >
+            {/* Only once the list is long enough to be worth narrowing. */}
+            {topics.length > 15 && (
+              <input
+                type="search"
+                value={topicQuery}
+                onChange={(e) => setTopicQuery(e.target.value)}
+                placeholder={`Search ${topics.length} topics`}
+                aria-label="Search topics"
+              />
+            )}
 
-              {loadingTopics ? (
-                <Loading />
-              ) : (
-                <FieldGroup style={{ marginTop: 26 }}>
-                  {/* Grouped, not filtered: the topics that matter for your
-                      track come first, but every topic stays selectable. */}
-                  <Field
-                    label="Topic"
-                    help={
-                      recommendedTopics.length > 0
-                        ? `Suggested for ${sessionStorage.getItem('targetRole')}. You can pick any topic.`
-                        : undefined
-                    }
-                  >
-                    {/* Only once the list is long enough to be worth
-                        narrowing. On a short list a search box is one more
-                        thing to read past. */}
-                    {topics.length > 15 && (
-                      <input
-                        type="search"
-                        value={topicQuery}
-                        onChange={(e) => setTopicQuery(e.target.value)}
-                        placeholder={`Filter ${topics.length} topics`}
-                        style={{ ...SELECT_STYLE, marginBottom: 8, padding: '11px 14px', fontSize: 14 }}
-                      />
-                    )}
-
-                    <select
-                      value={quizConfig.topicId}
-                      onChange={handleTopicChange}
-                      style={SELECT_STYLE}
-                    >
-                      <option value="">Choose a topic…</option>
-                      {recommendedTopics.length > 0 && (
-                        <optgroup label="For your role">
-                          {recommendedTopics.map((topic) => (
-                            <option key={topic._id} value={topic._id}>{topic.name}</option>
-                          ))}
-                        </optgroup>
-                      )}
-                      <optgroup label={recommendedTopics.length > 0 ? 'All other topics' : 'All topics'}>
-                        {otherTopics.map((topic) => (
-                          <option key={topic._id} value={topic._id}>{topic.name}</option>
-                        ))}
-                      </optgroup>
-                    </select>
-                    {topicQuery.trim() && matchCount === 0 && (
-                      <div style={{ fontSize: 13.5, color: 'var(--color-text-3)', marginTop: 6 }}>
-                        {`No topic matches "${topicQuery.trim()}".`}
-                      </div>
-                    )}
-                  </Field>
-
-                  <Field label="Difficulty">
-                    <select
-                      value={quizConfig.difficulty}
-                      onChange={(e) => setQuizConfig({ ...quizConfig, difficulty: e.target.value })}
-                      style={SELECT_STYLE}
-                    >
-                      <option value="beginner">Beginner</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced</option>
-                    </select>
-                  </Field>
-
-                  <Field label="Experience level">
-                    <select
-                      value={quizConfig.experienceLevel}
-                      onChange={(e) => setQuizConfig({ ...quizConfig, experienceLevel: e.target.value })}
-                      style={SELECT_STYLE}
-                    >
-                      <option value="beginner">Beginner (0-1 years)</option>
-                      <option value="intermediate">Intermediate (1-3 years)</option>
-                      <option value="advanced">Advanced (3+ years)</option>
-                    </select>
-                  </Field>
-
-                  <Field label="Questions">
-                    <select
-                      value={quizConfig.questionCount}
-                      onChange={(e) => setQuizConfig({ ...quizConfig, questionCount: Number(e.target.value) })}
-                      style={SELECT_STYLE}
-                    >
-                      <option value={5}>5 questions</option>
-                      <option value={10}>10 questions</option>
-                      <option value={15}>15 questions</option>
-                      <option value={20}>20 questions</option>
-                    </select>
-                  </Field>
-                </FieldGroup>
+            <select value={quizConfig.topicId} onChange={handleTopicChange} aria-label="Topic">
+              <option value="">Choose a topic…</option>
+              {recommendedTopics.length > 0 && (
+                <optgroup label="For your role">
+                  {recommendedTopics.map((topic) => (
+                    <option key={topic._id} value={topic._id}>{topic.name}</option>
+                  ))}
+                </optgroup>
               )}
+              <optgroup label={recommendedTopics.length > 0 ? 'All other topics' : 'All topics'}>
+                {otherTopics.map((topic) => (
+                  <option key={topic._id} value={topic._id}>{topic.name}</option>
+                ))}
+              </optgroup>
+            </select>
+            {topicQuery.trim() && matchCount === 0 && (
+              <p className="setup__hint">{`No topic matches "${topicQuery.trim()}".`}</p>
+            )}
+          </Field>
+        )}
 
-              {error && <InlineMessage tone="error" style={{ marginTop: 20 }}>{error}</InlineMessage>}
-            </div>
-
-            <div style={{ padding: '18px 34px', borderTop: '1px solid var(--color-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Button variant="quiet" onClick={() => navigate('/assessment')}>Back</Button>
-              <Button onClick={handleConfigureNext} disabled={!quizConfig.topicId}>Continue</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
+        <Choice
+          label="Question difficulty"
+          options={LEVELS}
+          value={quizConfig.difficulty}
+          onChange={(difficulty) => setQuizConfig({ ...quizConfig, difficulty })}
+        />
+        <Choice
+          wide
+          label="Your experience with this topic"
+          options={EXPERIENCE}
+          value={quizConfig.experienceLevel}
+          onChange={(experienceLevel) => setQuizConfig({ ...quizConfig, experienceLevel })}
+        />
+        <QuestionCount
+          value={quizConfig.questionCount}
+          onChange={(questionCount) => setQuizConfig({ ...quizConfig, questionCount })}
+        />
+      </TestSetup>
     );
   }
 
-  // Stage 2: Instructions & Quiz Details
-  if (stage === 'instructions') {
-    return (
-      <div style={{ background: 'var(--color-paper)', minHeight: '100vh', padding: '48px 32px' }}>
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <Card>
-            <CardHeader label="Before you begin" />
-            <div style={{ padding: '32px 34px' }}>
-              <h1 style={{ ...type.question, margin: 0, color: 'var(--color-ink)' }}>Ready to start</h1>
-
-              <div className="grid-sm-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', padding: '14px 0', borderTop: '1px solid var(--color-line-soft)', borderBottom: '1px solid var(--color-line-soft)', margin: '24px 0' }}>
-                {[
-                  { label: 'Questions', value: quizConfig.questionCount },
-                  { label: 'Time limit', value: `${quizConfig.questionCount} min` },
-                  { label: 'To pass', value: '70%' },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>{s.label}</MicroLabel>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 20, color: 'var(--color-ink)' }}>{s.value}</span>
-                  </div>
-                ))}
-              </div>
-
-              <MicroLabel size={10.5} tracking="0.13em" style={{ display: 'block', marginBottom: 16 }}>How it works</MicroLabel>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {[
-                  'Each question has one correct answer. You can change a choice before moving on.',
-                  'The timer runs from the moment you start and does not pause.',
-                  'Leaving the page ends the attempt and records what you had answered.',
-                  'You may retake this assessment as many times as you like.',
-                ].map((rule, i) => (
-                  <div key={rule} style={{ display: 'grid', gridTemplateColumns: '20px 1fr', gap: 16, alignItems: 'start' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-clay)', paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
-                    <span style={{ fontSize: 14.5, color: 'var(--color-text-2)', lineHeight: 1.55 }}>{rule}</span>
-                  </div>
-                ))}
-              </div>
-
-              {error && <InlineMessage tone="error" style={{ marginTop: 20 }}>{error}</InlineMessage>}
-            </div>
-
-            <div style={{ padding: '18px 34px', borderTop: '1px solid var(--color-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Button variant="quiet" onClick={() => setStage('configure')}>Back</Button>
-              <Button onClick={handleStartQuizFromInstructions} loading={loading} loadingLabel="Starting…">Start assessment</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Stage 3: Quiz Active
+  // Stage 2: Quiz Active
   if (stage === 'quiz' && quizStarted) {
     if (!assessment || !questions.length) {
       return (
-        <div style={{ background: 'var(--color-paper)', minHeight: '100vh', padding: '48px 32px' }}>
-          <div style={{ maxWidth: 760, margin: '0 auto' }}>
-            <Card>
-              <Empty action={<Button onClick={() => navigate('/assessment')}>Back to assessments</Button>}>
-                This assessment could not be loaded.
-              </Empty>
-            </Card>
-          </div>
-        </div>
+        <Page title="Skill assessment">
+          <Card>
+            <Empty action={<Button onClick={() => navigate('/assessment-hub')}>Back to assessments</Button>}>
+              This assessment could not be loaded.
+            </Empty>
+          </Card>
+        </Page>
       );
     }
 
@@ -553,12 +433,10 @@ const QuizPage = () => {
         currentQuestionIndex={currentQuestionIndex}
         currentQuestion={currentQuestion}
         questions={questions}
-        isMarked={isMarked}
         selectedAnswer={selectedAnswer}
         timer={timer}
         setTimer={setTimer}
         answers={answers}
-        visitedQuestions={visitedQuestions}
         markedForReview={markedForReview}
         allAnswered={allAnswered}
         showSubmitModal={showSubmitModal}
@@ -571,20 +449,12 @@ const QuizPage = () => {
         onSubmitClick={handleSubmitQuizClick}
         onConfirmSubmit={handleConfirmSubmit}
         onCancelSubmit={handleCancelSubmit}
-        setCurrentQuestionIndex={setCurrentQuestionIndex}
       />
     );
   }
 
   // Fallback
-  return (
-    <div style={{ background: 'var(--color-paper)', minHeight: '100vh', padding: '48px 32px' }}>
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
-        <Card><Loading /></Card>
-      </div>
-    </div>
-  );
+  return <Page title="Skill assessment"><Card><Loading /></Card></Page>;
 };
 
 export default QuizPage;
-

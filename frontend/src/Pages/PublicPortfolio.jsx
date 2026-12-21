@@ -110,5 +110,5 @@ export default function PublicPortfolio() {
   const templateKey = portfolio.template?.toLowerCase() || 'editorial';
   const TemplateComponent = TEMPLATES[templateKey] || TemplateEditorial;
 
-  return <TemplateComponent data={data} />;
+  return <div className="document-theme"><TemplateComponent data={data} /></div>;
 }

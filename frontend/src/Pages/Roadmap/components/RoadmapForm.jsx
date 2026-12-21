@@ -23,7 +23,7 @@ const Line = ({ label, value, muted }) => (
       borderTop: '1px solid var(--color-line-soft)',
     }}
   >
-    <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">{label}</MicroLabel>
+    <MicroLabel size={10.5} color="var(--color-text-4)">{label}</MicroLabel>
     <span
       style={{
         fontSize: 14.5,

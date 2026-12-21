@@ -77,7 +77,7 @@ const PracticeResults = ({ type, label, retakePath }) => {
         <CardHeader
           label="Every attempt"
           right={
-            <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">
+            <MicroLabel size={10.5} color="var(--color-text-4)">
               {`${attemptsCount} TOTAL`}
             </MicroLabel>
           }
@@ -113,7 +113,7 @@ const PracticeResults = ({ type, label, retakePath }) => {
                     {attempt.difficulty || '—'}
                   </span>
                   <NumCell tone={passed ? 'var(--color-green)' : 'var(--color-clay)'}>{`${pct}%`}</NumCell>
-                  <MicroLabel size={11} tracking="0.1em" color={passed ? 'var(--color-green)' : 'var(--color-clay)'}>
+                  <MicroLabel size={11} color={passed ? 'var(--color-green)' : 'var(--color-clay)'}>
                     {passed ? 'Passed' : 'Below 70'}
                   </MicroLabel>
                   <ActionCell>

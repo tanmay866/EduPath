@@ -90,7 +90,7 @@ const THIRD_PARTIES = [
 const Privacy = () => (
   <EditorialShell>
     <section style={{ padding: '80px 0' }}>
-      <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
         Privacy
       </MicroLabel>
 
@@ -98,12 +98,12 @@ const Privacy = () => (
         What we keep, and how to remove it.
       </h1>
 
-      <MicroLabel size={11} tracking="0.12em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 32 }}>
+      <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 32 }}>
         {`Last updated ${UPDATED}`}
       </MicroLabel>
 
       <Para>
-        EduPath is a student project built at CHARUSAT University. It is not a company, there is no
+        EduPath is a student project. It is not a company, there is no
         advertising on it, and nothing you put into it is sold or shared with anyone for marketing.
         This page lists what is actually stored, which is a shorter list than most products of this
         kind, and a longer one than a page of reassurance would suggest.

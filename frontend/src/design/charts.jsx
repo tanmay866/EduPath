@@ -19,7 +19,7 @@ export const BarChart = ({ data = [], height = 220, markLast = false, tone = 'na
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height, justifyContent: 'flex-start' }}>
         {data.map((d, i) => {
           const isLast = i === data.length - 1;
-          const fill = markLast && isLast ? 'var(--color-clay)' : `var(--color-${tone})`;
+          const fill = markLast && isLast ? 'var(--color-ink)' : `var(--color-${tone})`;
           return (
             <div
               key={d.label ?? i}
@@ -45,9 +45,9 @@ export const BarChart = ({ data = [], height = 220, markLast = false, tone = 'na
             style={{
               flex: 1,
               maxWidth: maxBarWidth,
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10,
-              color: 'var(--color-text-4)',
+              fontVariantNumeric: 'tabular-nums',
+              fontSize: 14,
+              color: 'var(--color-text-3)',
               textAlign: i === 0 ? 'left' : i === data.length - 1 ? 'right' : 'center',
             }}
           >
@@ -62,7 +62,7 @@ export const BarChart = ({ data = [], height = 220, markLast = false, tone = 'na
 /* ── Share chart ──────────────────────────────────────────────────────────
    Blocks in a 2px-gap row, each width set to its share of the total, 42px
    tall, with a mono label and value beneath. */
-const SHARE_TONES = ['var(--color-navy)', 'var(--color-navy-2)', 'var(--color-clay)'];
+const SHARE_TONES = ['var(--color-navy)', 'var(--color-navy-2)', 'var(--color-ink)'];
 
 export const ShareChart = ({ data = [] }) => {
   const total = data.reduce((sum, d) => sum + (Number(d.value) || 0), 0) || 1;
@@ -84,10 +84,10 @@ export const ShareChart = ({ data = [] }) => {
       <div style={{ display: 'flex', gap: 2, marginTop: 10 }}>
         {data.map((d, i) => (
           <div key={d.label ?? i} style={{ width: `${((Number(d.value) || 0) / total) * 100}%` }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-text-4)' }}>
+            <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, color: 'var(--color-text-3)' }}>
               {d.label}
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13.5, color: 'var(--color-ink)', marginTop: 3 }}>
+            <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 16, color: 'var(--color-ink)', marginTop: 3 }}>
               {d.display ?? d.value}
             </div>
           </div>
@@ -103,8 +103,8 @@ export const ShareChart = ({ data = [] }) => {
 export const LabelledBar = ({ label, value, display, max = 100, tone = 'navy', style }) => (
   <div style={style}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-      <span style={{ fontSize: 13.5, color: 'var(--color-text-2)' }}>{label}</span>
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--color-text-3)' }}>{display ?? value}</span>
+      <span style={{ fontSize: 16, color: 'var(--color-text-2)' }}>{label}</span>
+      <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, color: 'var(--color-text-3)' }}>{display ?? value}</span>
     </div>
     <div style={{ height: 5, background: 'var(--color-bar-empty)' }}>
       <div style={{ height: 5, width: `${Math.min(100, ((Number(value) || 0) / max) * 100)}%`, background: `var(--color-${tone})` }} />

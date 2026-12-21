@@ -1,39 +1,35 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ConfigureStage, InstructionsStage, QuizStage, ResultStage, LoadingStage,
-} from './components/QuizStages';
+import { QuizStage, ResultStage, LoadingStage } from './components/QuizStages';
+import { TestSetup, QuestionCount, Choice } from './components/TestSetup';
+import { timedSummary } from './components/setup';
 import { savePracticeResult } from '../Services/practiceResultService';
 import { API_URL } from '../../config';
 
 
 
 
-/**
- * CS fundamentals — questions served by the EduPath API, run through the
- * shared four-stage flow in components/QuizStages.
- */
+/** CS fundamentals: questions served by the EduPath API. */
 const SCREEN = {
   label: 'CS fundamentals',
-  title: 'The things every interview comes back to.',
-  intro:
-    'Data structures, algorithms, operating systems, networks and databases. The questions come from the EduPath catalogue, so the difficulty you pick is the difficulty you get.',
+  title: 'CS fundamentals',
+  intro: 'Data structures, algorithms, operating systems, networks and databases: what interviews keep coming back to.',
+  about: [
+    ['One minute per question', 'The test hands itself in when the time runs out.'],
+    ['Change your mind freely', 'Go back and change any answer until you submit.'],
+    ['Never leave a blank', 'An unanswered question counts as wrong, so guess.'],
+  ],
   difficulties: [
     { value: 'Easy', label: 'Easy' },
     { value: 'Medium', label: 'Medium' },
     { value: 'Hard', label: 'Hard' },
-  ],
-  rules: [
-    'You get one minute per question. When the clock runs out the test submits itself.',
-    'You can move back and forth and change any answer until you submit.',
-    'Unanswered questions count as wrong, so guess rather than leave one blank.',
   ],
 };
 
 const CSFundamentals = () => {
   const navigate = useNavigate();
 
-  // Quiz stages: 'configure', 'instructions', 'quiz', 'result'
+  // Quiz stages: 'configure', 'quiz', 'result'
   const [stage, setStage] = useState('configure');
 
   // Quiz configuration
@@ -41,9 +37,6 @@ const CSFundamentals = () => {
     difficulty: 'Easy',
     questionCount: 5
   });
-
-  // Terms agreement
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   // Quiz state
   const [questions, setQuestions] = useState([]);
@@ -102,7 +95,7 @@ const CSFundamentals = () => {
       return true;
     } catch (err) {
       console.error('Error fetching questions:', err);
-      setError('Failed to load questions. Please try again.');
+      setError('We could not load the questions. Check your connection and try again.');
       return false;
     } finally {
       setLoading(false);
@@ -111,11 +104,6 @@ const CSFundamentals = () => {
 
   // Handle starting the quiz
   const handleStartQuiz = async () => {
-    if (!agreedToTerms) {
-      setError('Please confirm you have read the rules');
-      return;
-    }
-
     setLoading(true);
     const success = await fetchQuestions();
 
@@ -179,6 +167,8 @@ const CSFundamentals = () => {
 
     const resultData = { total, correct, wrong, unanswered, percentage, timeTaken };
     setResult(resultData);
+    // Still open if the clock ran out while it was asking.
+    setShowSubmitModal(false);
     setStage('result');
 
     const reviewData = questions.map((question, index) => ({
@@ -227,7 +217,6 @@ const CSFundamentals = () => {
     setCurrentQuestionIndex(0);
     setSelectedAnswer(null);
     setResult(null);
-    setAgreedToTerms(false);
     setTimer(0);
     setStartTime(null);
   };
@@ -254,40 +243,31 @@ const CSFundamentals = () => {
 
   if (stage === 'configure') {
     return (
-      <ConfigureStage
-        label={SCREEN.label}
+      <TestSetup
+        art="cs"
         title={SCREEN.title}
         intro={SCREEN.intro}
-        difficulties={SCREEN.difficulties}
-        difficulty={quizConfig.difficulty}
-        onDifficultyChange={(v) => setQuizConfig({ ...quizConfig, difficulty: v })}
-        questionCount={quizConfig.questionCount}
-        onQuestionCountChange={(v) => setQuizConfig({ ...quizConfig, questionCount: v })}
-        loading={loading}
+        about={SCREEN.about}
+        resultsPath="/assessment-hub/cs-fundamentals/results"
+        summary={timedSummary(quizConfig.questionCount)}
+        marks={quizConfig.questionCount}
         error={error}
-        onStart={() => { setError(null); setStage('instructions'); }}
-        onBack={() => navigate('/assessment-hub')}
-      />
-    );
-  }
-
-  if (stage === 'instructions') {
-    return (
-      <InstructionsStage
-        label={SCREEN.label}
-        title="Before you begin"
-        facts={[
-          { label: 'Questions', value: quizConfig.questionCount },
-          { label: 'Time', value: `${quizConfig.questionCount} min` },
-          { label: 'Pass mark', value: '70%' },
-        ]}
-        rules={SCREEN.rules}
-        agreed={agreedToTerms}
-        onAgreedChange={setAgreedToTerms}
-        onBegin={handleStartQuiz}
-        onBack={() => setStage('configure')}
         loading={loading}
-      />
+        loadingLabel="Loading questions…"
+        onStart={handleStartQuiz}
+      >
+        <Choice
+          label="Difficulty"
+          options={SCREEN.difficulties}
+          value={quizConfig.difficulty}
+          onChange={(difficulty) => setQuizConfig({ ...quizConfig, difficulty })}
+        />
+        <QuestionCount
+          hint="More questions take longer and give a steadier score."
+          value={quizConfig.questionCount}
+          onChange={(questionCount) => setQuizConfig({ ...quizConfig, questionCount })}
+        />
+      </TestSetup>
     );
   }
 

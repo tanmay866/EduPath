@@ -3,9 +3,10 @@ import { API_BASE } from '../../config';
 import { useNavigate } from 'react-router-dom';
 import {
   LearnerShell, Card, CardHeader, CardFooterNote, Button, Field, Empty,
-  InlineMessage, MicroLabel, LabelledBar, OrdinalRow, type, Loading,
+  InlineMessage, MicroLabel, LabelledBar, OrdinalRow, Loading,
 } from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import { DocumentHeading, ResumeUpload } from './DocumentTools';
+import { ListChecks, ScanText, FileDown } from 'lucide-react';
 
 /**
  * Spec §7 Resume & ATS — the ATS half.
@@ -39,7 +40,7 @@ const ATSAnalyzer = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
-  const [dragActive, setDragActive] = useState(false);
+
   const [generatingReport, setGeneratingReport] = useState(false);
   // Which fixes the user has ticked off. Reset with every new analysis.
   const [applied, setApplied] = useState([]);
@@ -77,33 +78,14 @@ const ATSAnalyzer = () => {
     return () => { cancelled = true; };
   }, [navigate]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setResumeFile(file);
-      setError('');
+  const selectResume = file => {
+    if (!VALID_TYPES.includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setResumeFile(null);
+      setError('Choose a PDF, DOC or DOCX file up to 10 MB.');
+      return;
     }
-  };
-
-  const handleDrag = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true);
-    else if (e.type === 'dragleave') setDragActive(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    if (VALID_TYPES.includes(file.type)) {
-      setResumeFile(file);
-      setError('');
-    } else {
-      setError('Please upload a PDF, DOC, or DOCX file');
-    }
+    setResumeFile(file);
+    setError('');
   };
 
   const handleAnalyze = async (e) => {
@@ -115,6 +97,7 @@ const ATSAnalyzer = () => {
     }
 
     setAnalyzing(true);
+    setRestoredAt(null);
     setError('');
     setResults(null);
     setApplied([]);
@@ -137,6 +120,7 @@ const ATSAnalyzer = () => {
       if (!response.ok) throw new Error(data.message || 'Analysis failed');
 
       setResults(data.data);
+      requestAnimationFrame(() => document.getElementById('ats-report')?.focus());
       setRestoredAt(null);
     } catch (err) {
       console.error('Analysis error:', err);
@@ -147,6 +131,7 @@ const ATSAnalyzer = () => {
   };
 
   const resetAnalysis = () => {
+    setRestoredAt(null);
     setResults(null);
     setApplied([]);
     setResumeFile(null);
@@ -236,17 +221,12 @@ const ATSAnalyzer = () => {
   const markAllDone = () => persistApplied(fixes.map((fix) => fix.id));
 
   return (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Build"
-      title="ATS check"
-      note={sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
-      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 22, alignItems: 'start' }}>
-        {/* Left column — the score, then the fix list. */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <LearnerShell heading={<DocumentHeading title={'ATS check'}>
+      Compare your resume with a job posting. See which details an applicant tracking system (ATS) may miss.
+    </DocumentHeading>}>
+
+      <div className="docs-ats" data-empty={!results}>
+        <div id="ats-report" className="ats-report stack" tabIndex={-1}>
           <Card>
             <CardHeader
               label={
@@ -257,7 +237,7 @@ const ATSAnalyzer = () => {
                   ? `Match score · from ${new Date(restoredAt).toLocaleDateString('en-GB', {
                       day: '2-digit', month: 'short',
                     })}`
-                  : 'Match score'
+                  : results ? 'Match score' : 'What the check covers'
               }
               right={
                 results && (
@@ -272,20 +252,12 @@ const ATSAnalyzer = () => {
               // mind about whether you have analysed anything.
               <Loading label="Loading your last analysis" />
             ) : results ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr' }}>
+              <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '200px 1fr' }}>
                 <div style={{ padding: '26px 22px', borderRight: '1px solid var(--color-line)' }}>
-                  <MicroLabel
-                    size={10.5}
-                    tracking="0.13em"
-                    color="var(--color-text-4)"
-                    style={{ display: 'block', marginBottom: 10 }}
-                  >
-                    Score
-                  </MicroLabel>
-                  <span style={{ ...type.heroMetric, color: scoreTone, display: 'block', lineHeight: 1 }}>
-                    {score}
-                  </span>
-                  <p style={{ fontSize: 13.5, color: 'var(--color-text-3)', margin: '10px 0 0', lineHeight: 1.5 }}>
+                  <div className="docs-score" style={{ '--value': score + '%', '--tone': scoreTone }}>
+                    {score}%
+                  </div>
+                  <p style={{ fontSize: 14, color: 'var(--color-text-3)', margin: '10px 0 0', lineHeight: 1.5 }}>
                     {results.status || 'Analysed'}
                   </p>
                 </div>
@@ -312,13 +284,19 @@ const ATSAnalyzer = () => {
                 </div>
               </div>
             ) : (
-              <Empty>
-                Upload a resume and paste the job description to see how closely they match.
-              </Empty>
+              <ul className="docs-guide">
+                {[
+                  [ScanText, 'Job match', 'See how your wording and skills compare with the posting.'],
+                  [ListChecks, 'Suggested edits', 'Work through the recommendations and check off the changes you make.'],
+                  [FileDown, 'Downloadable report', 'Save the results, then run a fresh check after editing your resume.'],
+                ].map(([Icon, title, hint]) => (
+                  <li key={title}><Icon size={20} /><div><strong>{title}</strong><p className="docs-muted">{hint}</p></div></li>
+                ))}
+              </ul>
             )}
 
             {results && (
-              <div style={{ padding: '18px 22px', borderTop: '1px solid var(--color-line)', display: 'flex', gap: 12 }}>
+              <div style={{ padding: '18px 22px', borderTop: '1px solid var(--color-line)', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Button onClick={downloadReport} loading={generatingReport} loadingLabel="Generating…">
                   Download report
                 </Button>
@@ -344,7 +322,7 @@ const ATSAnalyzer = () => {
 
               {fixes.length === 0 ? (
                 <Empty>
-                  Nothing measurable is holding this back. Send it as it stands.
+                  No specific edits were suggested. Review the wording and contact details before applying.
                 </Empty>
               ) : (
                 <>
@@ -369,10 +347,9 @@ const ATSAnalyzer = () => {
                               style={{
                                 flexShrink: 0,
                                 fontFamily: 'var(--font-mono)',
-                                fontSize: 11.5,
-                                letterSpacing: '0.08em',
+                                fontSize: 14,
                                 padding: '6px 10px',
-                                borderRadius: 0,
+                                borderRadius: 7,
                                 background: 'transparent',
                                 border: `1px solid ${done ? 'var(--color-green)' : 'var(--color-clay)'}`,
                                 color: done ? 'var(--color-green)' : 'var(--color-clay)',
@@ -380,7 +357,7 @@ const ATSAnalyzer = () => {
                                 whiteSpace: 'nowrap',
                               }}
                             >
-                              {done ? 'DONE' : fix.points > 0 ? `+${fix.points} PTS` : 'NOTE'}
+                              {done ? 'Done' : fix.points > 0 ? `+${fix.points} pts` : 'Note'}
                             </button>
                           }
                         >
@@ -405,7 +382,7 @@ const ATSAnalyzer = () => {
                               {fix.examples.map((example) => (
                                 <p
                                   key={example}
-                                  style={{ fontSize: 13, color: 'var(--color-text-4)', margin: '4px 0', lineHeight: 1.5 }}
+                                  style={{ fontSize: 14, color: 'var(--color-text-4)', margin: '4px 0', lineHeight: 1.5 }}
                                 >
                                   {example}
                                 </p>
@@ -430,64 +407,29 @@ const ATSAnalyzer = () => {
 
         {/* Right column — the two inputs. */}
         <Card>
-          <CardHeader label="Your documents" />
+          <CardHeader label={results ? "Run another check" : "Compare your documents"} />
 
           <form onSubmit={handleAnalyze}>
             <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div>
-                <MicroLabel size={11} tracking="0.12em" style={{ display: 'block', marginBottom: 8 }}>
-                  Resume
+                <MicroLabel size={11} style={{ display: 'block', marginBottom: 8 }}>
+                  1. Upload your resume
                 </MicroLabel>
 
-                <label
-                  onDragEnter={handleDrag}
-                  onDragLeave={handleDrag}
-                  onDragOver={handleDrag}
-                  onDrop={handleDrop}
-                  style={{
-                    display: 'block',
-                    padding: '24px 18px',
-                    border: `1px solid ${dragActive ? 'var(--color-ink)' : 'var(--color-line-input)'}`,
-                    background: dragActive ? 'var(--color-surface-active)' : '#fff',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    transition: 'background-color 120ms ease, border-color 120ms ease',
-                  }}
-                >
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleFileChange}
-                    style={{ display: 'none' }}
-                  />
-                  <span style={{ fontSize: 14.5, color: resumeFile ? 'var(--color-ink)' : 'var(--color-text-3)' }}>
-                    {resumeFile ? resumeFile.name : 'Drop a PDF or DOCX here, or click to choose'}
-                  </span>
-                  <span
-                    style={{
-                      display: 'block',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 11.5,
-                      color: 'var(--color-text-4)',
-                      marginTop: 7,
-                    }}
-                  >
-                    {resumeFile ? `${(resumeFile.size / 1024).toFixed(0)} KB` : 'PDF · DOC · DOCX · UP TO 5MB'}
-                  </span>
-                </label>
+                <ResumeUpload file={resumeFile} onSelect={selectResume} disabled={analyzing} />
 
                 {resumeFile && (
                   <div style={{ marginTop: 10 }}>
-                    <Button variant="quietClay" onClick={() => setResumeFile(null)}>Remove file</Button>
+                    <Button variant="quietClay" disabled={analyzing} onClick={() => setResumeFile(null)}>Remove file</Button>
                   </div>
                 )}
               </div>
 
-              <Field label="Job description" help="Paste the whole posting — partial text scores lower than it should.">
+              <Field label="2. Job description" help="Include the job title, responsibilities and required skills.">
                 <textarea
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
-                  rows={12}
+                  aria-label="Job description" disabled={analyzing} rows={7}
                   placeholder="Paste the complete job description here"
                   style={{
                     width: '100%',
@@ -498,7 +440,7 @@ const ATSAnalyzer = () => {
                     color: 'var(--color-ink)',
                     background: '#fff',
                     border: '1px solid var(--color-line-input)',
-                    borderRadius: 0,
+                    borderRadius: 8,
                     outline: 'none',
                     resize: 'vertical',
                   }}
@@ -514,14 +456,14 @@ const ATSAnalyzer = () => {
                 fullWidth
                 loading={analyzing}
                 loadingLabel="Analysing…"
-                disabled={!resumeFile || !jobDescription.trim()}
+                disabled={restoring || !resumeFile || !jobDescription.trim()}
               >
                 Analyse resume
               </Button>
             </div>
           </form>
 
-          <CardFooterNote>Your file is read for scoring and is not stored.</CardFooterNote>
+          <CardFooterNote>The score estimates document fit. Hiring decisions depend on more than this score.</CardFooterNote>
         </Card>
       </div>
     </LearnerShell>

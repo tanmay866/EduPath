@@ -31,7 +31,7 @@ const AttemptsTable = ({ rows = [] }) => (
           <TableRow key={a._id} columns={COLUMNS}>
             <span style={{ color: 'var(--color-ink)' }}>{a.userName}</span>
             <span>{a.skill}</span>
-            <MicroLabel size={11} tracking="0.1em" color="var(--color-text-3)">{a.difficulty}</MicroLabel>
+            <MicroLabel size={11} color="var(--color-text-3)">{a.difficulty}</MicroLabel>
             <NumCell tone={scoreTone(pct)}>{`${pct}%`}</NumCell>
             <NumCell tone="var(--color-text-4)" size={12.5}>{shortDate(a.createdAt)}</NumCell>
           </TableRow>

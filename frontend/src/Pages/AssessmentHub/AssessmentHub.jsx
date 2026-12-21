@@ -3,20 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { getQuizHistory } from '../Services/assessmentService';
 import { getPracticeHistory } from '../Services/practiceResultService';
 import { getInterviewHistory } from '../Services/interviewResultService';
-import {
-  LearnerShell, Card, RuledGrid, RuledCell, Button, Badge, MicroLabel, type,
-} from '../../design';
-import { learnerNav, sessionInitials, sessionName, sessionLoginId } from '../../design/nav';
+import { LearnerShell, Button } from '../../design';
+import TestArt from './components/TestArt';
 import OnboardingTour from '../../component/OnboardingTour';
 import { markTourSeen } from '../Services/profileService';
 
-/**
- * Spec §7 Assessments.
- *
- * A completion card across the top, then a 2-up ruled grid. Untaken cells sit
- * on surface-attn and lead with a filled clay CTA; taken cells drop to a quiet
- * underlined action.
- */
+/** The four tests, with the next one to take leading. */
 const AssessmentHub = () => {
   const navigate = useNavigate();
 
@@ -93,7 +85,7 @@ const AssessmentHub = () => {
 
   const assessments = [
     {
-      kicker: 'Technical',
+      art: 'skill',
       title: 'Skill Assessment',
       description: 'Analyze your technical skills and discover your strengths and weaknesses.',
       path: '/assessment-hub/skill',
@@ -103,126 +95,74 @@ const AssessmentHub = () => {
       // and the sidebar's Overview arrived at the same screen. The attempts
       // table already existed at this path with nothing linking to it.
       resultsPath: '/assessment/result',
-      duration: '20 MIN',
+      duration: '5 to 20 min',
       completed: completedAssessments.skill,
     },
     {
-      kicker: 'Reasoning',
+      art: 'aptitude',
       title: 'Aptitude Test',
       description: 'Test your logical reasoning, quantitative ability, and problem-solving skills.',
       path: '/assessment-hub/aptitude',
       resultsPath: '/assessment-hub/aptitude/results',
-      duration: '25 MIN',
+      duration: '5 to 20 min',
       completed: completedAssessments.aptitude,
     },
     {
-      kicker: 'Core CS',
+      art: 'cs',
       title: 'CS Fundamentals',
       description: 'Questions on operating systems, networks, databases and data structures.',
       path: '/assessment-hub/cs-fundamentals',
       resultsPath: '/assessment-hub/cs-fundamentals/results',
-      duration: '20 MIN',
+      duration: '5 to 20 min',
       completed: completedAssessments.csFundamentals,
     },
     {
-      kicker: 'Interview',
+      art: 'interview',
       title: 'AI Mock Interview',
       description: 'Answer role-specific questions and get scored feedback on each response.',
       path: '/assessment-hub/mock-interview',
       resultsPath: '/assessment-hub/mock-interview/results',
-      duration: '30 MIN',
+      duration: '5 questions',
       completed: completedAssessments.mockInterview,
     },
   ];
 
   const takenCount = assessments.filter((a) => a.completed).length;
+  // The first one still to take. It used to be the skill test every time,
+  // including for people who had already taken it.
+  const next = assessments.find((a) => !a.completed);
 
   return (
-    <LearnerShell
-      sections={learnerNav}
-      eyebrow="Learner"
-      title="Assessments"
-      note={sessionName()}
-      initials={sessionInitials()}
-      footLabel={sessionLoginId()}
-    >
-      <OnboardingTour open={showTour} onDismiss={dismissTour} />
-
-      {/* Completion card: status left, ticks and the primary right. */}
-      <Card style={{ padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
+    <LearnerShell heading={(
+      <div className="shell__head">
         <div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)' }}>
-            {takenCount} of {assessments.length} assessments complete
-          </div>
-          <p style={{ fontSize: 14.5, color: 'var(--color-text-3)', margin: '6px 0 0' }}>
-            Each one you finish narrows what the roadmap recommends.{' '}
-            {/* Recoverable rather than gone for good once dismissed. */}
-            <button
-              type="button"
-              onClick={() => setShowTour(true)}
-              style={{
-                font: 'inherit',
-                color: 'var(--color-text-2)',
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                textDecoration: 'underline',
-                cursor: 'pointer',
-              }}
-            >
-              How this works
-            </button>
+          <h1 className="shell__title">Tests</h1>
+          <p>
+            {`${takenCount} of ${assessments.length} taken. `}
+            <button type="button" className="link-button" onClick={() => setShowTour(true)}>How this works</button>
           </p>
         </div>
+        {next && <Button onClick={() => navigate(next.path)}>{takenCount === 0 ? 'Begin' : `Continue with ${next.title}`}</Button>}
+      </div>
+    )}>
+      <OnboardingTour open={showTour} onDismiss={dismissTour} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-          {/* The ticks are a progress bar in four pieces. They shrink rather
-              than holding 58px each, which on a phone was 250px of fixed width
-              sitting beside a button in a row that could not wrap. */}
-          <div style={{ display: 'flex', gap: 6, flex: '1 1 140px', minWidth: 0 }}>
-            {assessments.map((a) => (
-              <span
-                key={a.title}
-                style={{ flex: 1, maxWidth: 58, height: 5, background: a.completed ? 'var(--color-green)' : 'var(--color-line)' }}
-              />
-            ))}
-          </div>
-          <Button onClick={() => navigate('/assessment-hub/skill')}>
-            {takenCount === 0 ? 'Begin' : 'Continue'}
-          </Button>
-        </div>
-      </Card>
-
-      <RuledGrid columns={2}>
+      <div className="tests">
         {assessments.map((a) => (
-          <RuledCell key={a.title} attn={!a.completed} style={{ padding: '24px 26px 20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-              <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)">{a.kicker}</MicroLabel>
-              <Badge tone={a.completed ? 'green' : 'clay'}>{a.completed ? 'TAKEN' : 'NOT TAKEN'}</Badge>
-            </div>
-
-            <h2 style={{ ...type.cardHeading, margin: 0, color: 'var(--color-ink)' }}>{a.title}</h2>
-
-            <p style={{ fontSize: 14.5, color: 'var(--color-text-2)', lineHeight: 1.55, margin: '10px 0 0', minHeight: 44 }}>
-              {a.description}
-            </p>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 20, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                {a.completed ? (
-                  <Button variant="quiet" onClick={() => navigate(a.path)}>Retake</Button>
-                ) : (
-                  <Button variant="attention" onClick={() => navigate(a.path)}>Start</Button>
-                )}
-                {a.completed && a.resultsPath && (
-                  <Button variant="quiet" onClick={() => navigate(a.resultsPath)}>See results</Button>
-                )}
+          <section key={a.title} className="panel test-card">
+            <div className="test-card__art" aria-hidden="true"><TestArt kind={a.art} /></div>
+            <div className="test-card__body">
+              <h2 className="section-title">{a.title}</h2>
+              <p className="soft">{a.description}</p>
+              <div className="test-card__foot">
+                <Button variant={a === next ? 'primary' : 'secondary'} onClick={() => navigate(a.path)}>{a.completed ? 'Retake' : 'Start'}</Button>
+                {a.completed && <Button variant="quiet" onClick={() => navigate(a.resultsPath)}>See results</Button>}
+                <span><span className="dot" data-state={a.completed ? 'done' : 'later'} />{a.completed ? 'Taken' : a.duration}</span>
               </div>
-              <MicroLabel size={12} tracking="0.06em" color="var(--color-text-4)">{a.duration}</MicroLabel>
             </div>
-          </RuledCell>
+          </section>
         ))}
-      </RuledGrid>
+      </div>
     </LearnerShell>
   );
 };

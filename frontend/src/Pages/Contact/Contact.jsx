@@ -15,17 +15,6 @@ const MAX_MESSAGE = 500;
 
 const DETAILS = [
   {
-    label: 'Address',
-    // As published by the university and the Anand district directory. Changa
-    // is the town and Petlad the taluka, which is why the district is a third
-    // name rather than a repeat of either.
-    lines: [
-      'CHARUSAT Campus, Off Nadiad–Petlad Highway',
-      'Changa, Ta. Petlad, Dist. Anand',
-      'Gujarat 388421, India',
-    ],
-  },
-  {
     label: 'Phone',
     lines: ['+91 9313928398'],
     href: 'tel:+919313928398',
@@ -131,7 +120,7 @@ const Contact = () => {
       <section className="stack-sm" style={{ padding: '80px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, alignItems: 'start' }}>
         {/* Left — who you are writing to */}
         <div>
-          <MicroLabel size={11} tracking="0.14em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
+          <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
             Contact
           </MicroLabel>
 
@@ -148,20 +137,20 @@ const Contact = () => {
           <div style={{ borderTop: '1px solid var(--color-ink)' }}>
             {DETAILS.map((detail) => (
               <div key={detail.label} style={{ padding: '18px 0', borderBottom: '1px solid var(--color-line)' }}>
-                <MicroLabel size={10.5} tracking="0.13em" color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
+                <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
                   {detail.label}
                 </MicroLabel>
 
                 {detail.href ? (
                   <a
                     href={detail.href}
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-ink)', textDecoration: 'none' }}
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-ink)', textDecoration: 'none' }}
                   >
                     {detail.lines[0]}
                   </a>
                 ) : (
                   detail.lines.map((line) => (
-                    <div key={line} style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--color-ink)', lineHeight: 1.7 }}>
+                    <div key={line} style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--color-ink)', lineHeight: 1.7 }}>
                       {line}
                     </div>
                   ))
@@ -223,8 +212,7 @@ const Contact = () => {
                   color: 'var(--color-ink)',
                   background: '#fff',
                   border: '1px solid var(--color-line-input)',
-                  borderRadius: 0,
-                  outline: 'none',
+                  borderRadius: 8,
                   resize: 'vertical',
                 }}
               />
