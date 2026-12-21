@@ -1,5 +1,7 @@
 import sendEmail from '../utils/sendEmail.js';
-import { layout, heading, paragraph, subtle, button, detailRows, notice } from '../utils/emailLayout.js';
+import { contactEmails } from '../utils/contactEmails.js';
+
+const MAX_LENGTH = { name: 100, email: 254, phone: 30, message: 5000 };
 
 /**
  * Handle contact form submission
@@ -18,6 +20,19 @@ export const sendContactMessage = async (req, res) => {
       });
     }
 
+    const fields = { name, email, message, ...(phone ? { phone } : {}) };
+    if (Object.values(fields).some((value) => typeof value !== 'string')) {
+      return res.status(400).json({ success: false, message: 'Every field must be text' });
+    }
+
+    const tooLong = Object.keys(fields).find((key) => fields[key].length > MAX_LENGTH[key]);
+    if (tooLong) {
+      return res.status(400).json({
+        success: false,
+        message: `Please keep your ${tooLong} under ${MAX_LENGTH[tooLong]} characters`
+      });
+    }
+
     // Email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -27,49 +42,10 @@ export const sendContactMessage = async (req, res) => {
       });
     }
 
-    // Email content to admin (you)
-    const adminEmailHTML = layout({
-      preheader: `${name} sent a message through the EduPath contact form.`,
-      eyebrow: 'Contact form',
-      content: [
-        heading('New contact form submission'),
-        detailRows([
-          { label: 'Name', value: name },
-          { label: 'Email', value: email },
-          { label: 'Phone', value: phone || 'Not provided' },
-          { label: 'Received', value: new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) },
-        ]),
-        paragraph(String(message).replace(/\n/g, '<br />')),
-        button('Reply to ' + name, `mailto:${email}`),
-      ].join('\n'),
-    });
+    const { toTeam, toSender } = contactEmails(fields);
 
-    const userEmailHTML = layout({
-      preheader: 'We received your message and will reply soon.',
-      eyebrow: 'Contact',
-      content: [
-        heading('Thanks for getting in touch'),
-        paragraph(`Hi ${name}, we received your message and someone will reply within a couple of working days.`),
-        paragraph('For reference, here is what you sent:'),
-        subtle(String(message).replace(/\n/g, '<br />')),
-        notice('No action is needed from you. If your question becomes urgent, simply reply to this email.'),
-      ].join('\n'),
-    });
-
-
-    // Send email to admin (you)
-    await sendEmail({
-      email: process.env.EMAIL_USER, // Your Gmail
-      subject: `Contact form: ${name}`,
-      html: adminEmailHTML
-    });
-
-    // Send confirmation email to user
-    await sendEmail({
-      email: email,
-      subject: 'We received your message',
-      html: userEmailHTML
-    });
+    await sendEmail({ email: process.env.EMAIL_USER, ...toTeam });
+    await sendEmail({ email, ...toSender });
 
     // Success response
     res.status(200).json({
