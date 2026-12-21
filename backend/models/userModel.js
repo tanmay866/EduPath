@@ -273,6 +273,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // Guesses made at the current code; a new code starts again from zero.
+    emailVerificationAttempts: {
+      type: Number,
+      select: false,
+    },
     // Sessions issued before this are refused — see middlewares/authMiddleware.js
     passwordChangedAt: {
       type: Date,
@@ -373,6 +378,7 @@ userSchema.methods.toJSON = function () {
   delete user.resetPasswordExpire;
   delete user.resetPasswordExpires;
   delete user.emailVerificationToken;
+  delete user.emailVerificationAttempts;
   return user;
 };
 

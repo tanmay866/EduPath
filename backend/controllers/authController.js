@@ -23,6 +23,11 @@ import { sendWelcomeEmail, sendVerificationEmail, sendPasswordResetEmail, sendPa
 // How long a verification code stays valid. Matches the password-reset window.
 const OTP_EXPIRY_MINUTES = 10;
 
+// Guesses allowed at one code. The rate limiter counts per address, so it does
+// little against guesses spread over many of them; this follows the account.
+const MAX_OTP_ATTEMPTS = 5;
+const OTP_EXHAUSTED_MESSAGE = 'Too many wrong codes. Request a new code and try again.';
+
 /**
  * Issue a fresh verification code, store only its hash, and email the code.
  * Used by both signup and resend so the two cannot drift apart.
@@ -32,6 +37,7 @@ const issueVerificationCode = async (user) => {
 
     user.emailVerificationToken = hashedOtp;
     user.emailVerificationExpires = Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000;
+    user.emailVerificationAttempts = 0;
     await user.save({ validateBeforeSave: false });
 
     return sendVerificationEmail(user, otp, OTP_EXPIRY_MINUTES);
@@ -199,15 +205,29 @@ export const verifyOtp = asyncHandler(async (req, res, next) => {
     const matches = user.emailVerificationToken === hashOtp(otp);
     const stillValid = user.emailVerificationExpires && user.emailVerificationExpires > Date.now();
 
+    // Counted before the code is judged, as one database step, so guesses sent
+    // together cannot all get in under the limit.
+    const counted = await User.findOneAndUpdate(
+        { _id: user._id, emailVerificationAttempts: { $not: { $gte: MAX_OTP_ATTEMPTS } } },
+        { $inc: { emailVerificationAttempts: 1 } },
+        { returnDocument: 'after', projection: { emailVerificationAttempts: 1 } }
+    );
+
+    if (!counted) {
+        return next(new AppError(OTP_EXHAUSTED_MESSAGE, 400));
+    }
+
     // One message for both cases: distinguishing them would tell an attacker
     // whether a guessed code was right but stale.
     if (!matches || !stillValid) {
-        return next(new AppError('Invalid or expired verification code', 400));
+        const exhausted = counted.emailVerificationAttempts >= MAX_OTP_ATTEMPTS;
+        return next(new AppError(exhausted ? OTP_EXHAUSTED_MESSAGE : 'Invalid or expired verification code', 400));
     }
 
     user.isEmailVerified = true;
     user.emailVerificationToken = undefined;
     user.emailVerificationExpires = undefined;
+    user.emailVerificationAttempts = undefined;
     await user.save({ validateBeforeSave: false });
 
     const token = generateToken(user._id, user.role);
