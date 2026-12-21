@@ -133,7 +133,7 @@ const AssessmentDashboard = () => {
           <Button onClick={fetchDashboardData}>Try again</Button>
         </section>
       )}
-      {!hasPlan && !planError && <NoPlan />}
+      {!hasPlan && !planError && <NoPlan tested={attempts > 0} />}
       {!hasPlan && <Retakes due={reviewDue} />}
 
       {attempts > 0 && (

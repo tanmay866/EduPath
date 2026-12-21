@@ -5,7 +5,7 @@ import { getApiErrorMessage } from '../../utils/passwordPolicy';
 import { verifyOtp, resendOtp } from '../Services/authService';
 import { useAuth } from '../Context/useAuth';
 import JourneySteps from '../../component/JourneySteps';
-import { AuthShell, Field, Input, Button, InlineMessage, MicroLabel, type } from '../../design';
+import { AuthShell, Field, Input, Button, InlineMessage, type } from '../../design';
 
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -69,7 +69,7 @@ const VerifyEmail = () => {
       // A brand new account has no target role yet, and almost everything
       // personalised is built from it — so ask once, here, rather than on
       // each screen that needs it. Skippable from the page itself.
-      navigate(data.user?.profile_complete ? '/' : '/onboarding', { replace: true });
+      navigate(data.user?.profile_complete ? '/assessment' : '/onboarding', { replace: true });
     } catch (error) {
       setMessage({ tone: 'error', text: getApiErrorMessage(error.response?.data, 'Verification failed. Please try again.') });
     } finally {
@@ -96,11 +96,6 @@ const VerifyEmail = () => {
       footLabel="VERIFICATION"
     >
       <JourneySteps current={1} />
-
-      {/* Spec §7: a mono status label above the heading. */}
-      <MicroLabel size={11} color="var(--color-amber)" style={{ display: 'block', marginBottom: 14 }}>
-        Pending
-      </MicroLabel>
 
       <h1 style={{ ...type.authHeading, margin: 0, color: 'var(--color-ink)' }}>Verify your email</h1>
 
@@ -147,7 +142,7 @@ const VerifyEmail = () => {
       </div>
 
       <p style={{ fontSize: 14, color: 'var(--color-text-4)', marginTop: 26, marginBottom: 0, lineHeight: 1.5 }}>
-        If you did not create an account, ignore this — it cannot be used until the code is entered.
+        No email after a minute? Check your spam or junk folder, then resend the code.
       </p>
     </AuthShell>
   );

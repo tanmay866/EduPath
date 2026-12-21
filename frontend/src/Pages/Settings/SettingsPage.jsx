@@ -313,7 +313,7 @@ const SettingsPage = () => {
               <div className="settings-row">
                 <div>
                   <h3>Delete account</h3>
-                  <p>Deleting your account permanently removes your roadmaps, quiz results, resumes and portfolios. Deployed sites stay online until you take them down separately.</p>
+                  <p>Deleting your account permanently removes your plans, quiz results, resumes and portfolios. Deployed sites stay online until you take them down separately.</p>
                 </div>
                 <Button
                   variant="destructive"

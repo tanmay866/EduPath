@@ -32,7 +32,7 @@ export const isCurrentPlan = (roadmap, targetRole) => {
  */
 export const canDeleteRoadmap = (roadmap, targetRole) => {
     if (!roadmap) {
-        return { allowed: false, reason: 'That roadmap no longer exists.' };
+        return { allowed: false, reason: 'That plan no longer exists.' };
     }
     if (isCurrentPlan(roadmap, targetRole)) {
         return {

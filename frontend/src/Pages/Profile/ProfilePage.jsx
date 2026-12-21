@@ -508,7 +508,7 @@ const ProfilePage = () => {
 
             <Card className="profile-group">
               <h2>Learning preferences</h2>
-              <ProfileField title="Target role" detail="Shapes your roadmap and assessments.">
+              <ProfileField title="Target role" detail="Shapes your plan and tests.">
                 <select
                   name="target_role"
                   value={profileData.target_role}

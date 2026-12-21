@@ -34,7 +34,7 @@ const STEPS = [
   {
     name: 'Keep every version',
     description:
-      'Generated roadmaps are saved to your history. Switch between them or generate a new one when your target changes — the old one does not disappear.',
+      'Generated plans are saved to your history. Switch between them or generate a new one when your target changes — the old one does not disappear.',
   },
 ];
 
@@ -64,7 +64,7 @@ const CareerRoadmap = () => {
     <EditorialShell>
       <section style={{ padding: '80px 0 0' }}>
         <MicroLabel size={11} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 16 }}>
-          Roadmap
+          Plan
         </MicroLabel>
 
         <h1 style={{ ...type.marketingHeading, margin: '0 0 20px', maxWidth: 720 }}>
@@ -79,13 +79,13 @@ const CareerRoadmap = () => {
 
         <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
           <Button onClick={() => navigate('/roadmap/plan')}>
-            {signedIn ? 'Open my roadmap' : 'Generate a roadmap'}
+            {signedIn ? 'Open my plan' : 'Make a plan'}
           </Button>
           <Button
             variant="secondary"
             onClick={() => navigate('/roadmap/plan', { state: { openHistory: true } })}
           >
-            My saved roadmaps
+            My saved plans
           </Button>
         </div>
 

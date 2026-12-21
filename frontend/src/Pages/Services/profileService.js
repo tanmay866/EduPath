@@ -90,16 +90,6 @@ export const resetPassword = async (token, passwordData) => {
   }
 };
 
-// Record that the first-run tour has been dismissed
-export const markTourSeen = async () => {
-  try {
-    const response = await API.put('/profile/tour-seen');
-    return response.data;
-  } catch (error) {
-    throw error.response?.data || error;
-  }
-};
-
 // A one-line state for each part of the product the Overview does not
 // otherwise mention, in a single request.
 export const getActivitySummary = async () => {

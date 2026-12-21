@@ -28,7 +28,7 @@ test('a pass explains what it unlocks', () => {
 test('a fail explains what it does not', () => {
   const { meetsBar, notes } = scoreImpact(anyTopic, PASS_MARK - 1);
   assert.equal(meetsBar, false);
-  assert.ok(notes.some((n) => n.includes('stays on your roadmap') || n.includes('stay on your roadmap')));
+  assert.ok(notes.some((n) => n.includes('stays on your plan') || n.includes('stay on your plan')));
 });
 
 test('related skills are listed as not scored, never as scored', () => {

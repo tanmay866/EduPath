@@ -5,7 +5,7 @@ import {
 } from '../../../design';
 
 /**
- * What the roadmap will be built from, rather than a form asking for it again.
+ * What the plan will be built from, rather than a form asking for it again.
  *
  * Every field here already lives on the profile — role, experience, hours,
  * style and skills — so re-collecting them was a second copy that could
@@ -36,7 +36,9 @@ const Line = ({ label, value, muted }) => (
   </div>
 );
 
-const RoadmapForm = ({ isGenerating, onGenerate, profile, loadingProfile }) => {
+const capitalise = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+const RoadmapForm = ({ isGenerating, onGenerate, profile, loadingProfile, hasPlan = false }) => {
   const navigate = useNavigate();
 
   if (loadingProfile) {
@@ -65,9 +67,9 @@ const RoadmapForm = ({ isGenerating, onGenerate, profile, loadingProfile }) => {
       ) : (
         <>
           <Line label="Target role" value={profile.target_role} />
-          <Line label="Experience" value={profile.experience_level} />
+          <Line label="Experience" value={capitalise(profile.experience_level)} />
           <Line label="Hours per week" value={profile.hours_per_week} />
-          <Line label="Learning style" value={profile.learning_style || 'mixed'} />
+          <Line label="Learning style" value={capitalise(profile.learning_style || 'mixed')} />
           <Line
             label="Skills you have"
             value={skills.length ? skills.join(', ') : 'None listed'}
@@ -76,15 +78,17 @@ const RoadmapForm = ({ isGenerating, onGenerate, profile, loadingProfile }) => {
 
           <div style={{ padding: '18px 24px', borderTop: '1px solid var(--color-line)' }}>
             <Button onClick={onGenerate} disabled={isGenerating}>
-              {isGenerating ? 'Generating…' : 'Generate roadmap'}
+              {isGenerating ? 'Making your plan…' : 'Make my plan'}
             </Button>
           </div>
         </>
       )}
 
-      <CardFooterNote>
-        Generating replaces the current plan for this role. Plans for other roles are kept.
-      </CardFooterNote>
+      {hasPlan && (
+        <CardFooterNote>
+          This replaces your current plan for this role. Plans for other roles are kept.
+        </CardFooterNote>
+      )}
     </Card>
   );
 };

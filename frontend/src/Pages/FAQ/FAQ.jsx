@@ -16,7 +16,7 @@ const SECTIONS = [
     items: [
       {
         q: 'What is EduPath?',
-        a: 'A career development platform that assesses where your skills are today, turns that into a week-by-week learning roadmap, then helps you build a resume and a portfolio site when you are ready to apply.',
+        a: 'A career development platform that assesses where your skills are today, turns that into a week-by-week learning plan, then helps you build a resume and a portfolio site when you are ready to apply.',
       },
       {
         q: 'Who is it for?',
@@ -24,7 +24,7 @@ const SECTIONS = [
       },
       {
         q: 'Is it free?',
-        a: 'Yes. Assessments, roadmaps, the ATS check, the resume builder and the portfolio publisher are all free to use.',
+        a: 'Yes. Assessments, plans, the ATS check, the resume builder and the portfolio publisher are all free to use.',
       },
     ],
   },
@@ -33,11 +33,11 @@ const SECTIONS = [
     items: [
       {
         q: 'What is a target role, and why does everything ask for it?',
-        a: 'It is the job you are working towards, and it decides three things at once: what the roadmap schedules, what the mock interview asks you about, and which topics are suggested first in the skill assessment. You choose it once during setup and nothing asks you again.',
+        a: 'It is the job you are working towards, and it decides three things at once: what the plan schedules, what the mock interview asks you about, and which topics are suggested first in the skill assessment. You choose it once during setup and nothing asks you again.',
       },
       {
         q: 'Can I change my role later?',
-        a: 'Profile → Target role, at any time. Results and roadmaps are stored per role, so switching starts a clean plan for the new track and leaves the old one untouched. Switch back and your previous progress is still there.',
+        a: 'Profile → Target role, at any time. Results and plans are stored per role, so switching starts a clean plan for the new track and leaves the old one untouched. Switch back and your previous progress is still there.',
       },
       {
         q: 'Why only six roles?',
@@ -58,14 +58,14 @@ const SECTIONS = [
       },
       {
         q: 'There are four of them — do they all do the same thing?',
-        a: 'No, and only some feed the plan. The Skill Assessment is the one that shapes your roadmap. Aptitude and CS Fundamentals are general reasoning and core computer science, deliberately not tied to a role, so they are practice rather than planning input. The mock interview scores how well you explain your work, which is reported beside your roadmap rather than folded into it.',
+        a: 'No, and only some feed the plan. The Skill Assessment is the one that shapes your plan. Aptitude and CS Fundamentals are general reasoning and core computer science, deliberately not tied to a role, so they are practice rather than planning input. The mock interview scores how well you explain your work, which is reported beside your plan rather than folded into it.',
       },
       {
         q: 'What does the mock interview actually do?',
         a: 'It asks five questions for your role, one at a time, and you answer by speaking or typing. Each answer is scored out of ten with what worked and what to fix, and the whole session ends with an overall score and a recommendation. The questions change every time.',
       },
       {
-        q: 'Does a bad score make my roadmap worse?',
+        q: 'Does a bad score make my plan worse?',
         a: 'It makes it more useful. What you get wrong is what gets scheduled first and given the most time, so a low score is information rather than a penalty. Scoring well on a topic shortens or removes it from the plan.',
       },
       {
@@ -83,19 +83,19 @@ const SECTIONS = [
     ],
   },
   {
-    category: 'Roadmaps',
+    category: 'Plans',
     items: [
       {
-        q: 'What is in a roadmap?',
+        q: 'What is in a plan?',
         a: 'Every skill in your chosen track, sorted so nothing appears before its prerequisite, with a week against each one sized to the hours you said you have. Marking a skill done reschedules everything after it.',
       },
       {
-        q: 'Why is my roadmap so long?',
+        q: 'Why is my plan so long?',
         a: 'Because it is measured in your hours, not in calendar time. A full track from scratch is a few hundred hours of study, so at ten hours a week that is most of a year — the same material at twenty hours a week is half that. Anything you already score well on is shortened or dropped entirely, so a plan built after a few assessments is usually much shorter than the full track.',
       },
       {
         q: 'What is the weekly plan?',
-        a: 'The roadmap broken into weeks. Each one lists the skills it covers, the hours it assumes, specific tasks to work through, and sometimes a small project to apply what you have just learned. A week is marked done once every skill it covers is complete.',
+        a: 'The plan broken into weeks. Each one lists the skills it covers, the hours it assumes, specific tasks to work through, and sometimes a small project to apply what you have just learned. A week is marked done once every skill it covers is complete.',
       },
       {
         q: 'Does the learning style setting change anything?',
@@ -103,15 +103,15 @@ const SECTIONS = [
       },
       {
         q: 'How reliable is the AI?',
-        a: 'It depends which part. The roadmap itself is not AI — the order comes from a fixed dependency graph and the timings from your available hours, so it is repeatable and can always be explained. Quiz questions, the mock interview and resume parsing do use language models, which makes them specific to you and occasionally wrong. Treat those as a well-informed starting point rather than a verdict, and tell us when one is off.',
+        a: 'It depends which part. The plan itself is not AI — the order comes from a fixed dependency graph and the timings from your available hours, so it is repeatable and can always be explained. Quiz questions, the mock interview and resume parsing do use language models, which makes them specific to you and occasionally wrong. Treat those as a well-informed starting point rather than a verdict, and tell us when one is off.',
       },
       {
         q: 'I took an assessment after generating my plan. Does it update itself?',
-        a: 'Not on its own, but it tells you. The roadmap shows a notice when you have been assessed since it was built, with a button to rebuild it around your latest results.',
+        a: 'Not on its own, but it tells you. The plan shows a notice when you have been assessed since it was built, with a button to rebuild it around your latest results.',
       },
       {
         q: 'Can I generate a new one?',
-        a: 'Yes, at any time. Regenerating replaces the plan for your current role only — plans for other roles are kept — and your previous roadmaps stay in the history sidebar, so replacing one does not lose it.',
+        a: 'Yes, at any time. Regenerating replaces the plan for your current role only — plans for other roles are kept — and your previous plans stay under Earlier plans, so replacing one does not lose it.',
       },
     ],
   },
@@ -128,7 +128,7 @@ const SECTIONS = [
       },
       {
         q: 'Is my portfolio public?',
-        a: 'Yes — publishing gives it a public URL that anyone with the link can open, which is the point of having one. Nothing else in your account is public: your scores, roadmaps and assessment history are only ever visible to you.',
+        a: 'Yes — publishing gives it a public URL that anyone with the link can open, which is the point of having one. Nothing else in your account is public: your scores, plans and assessment history are only ever visible to you.',
       },
       {
         q: 'Why do I have to verify my email?',
@@ -136,11 +136,11 @@ const SECTIONS = [
       },
       {
         q: 'Is my data safe?',
-        a: 'Passwords are hashed rather than stored, and nothing is sold on. What we hold is your account, your attempts, your roadmaps and anything you have generated.',
+        a: 'Passwords are hashed rather than stored, and nothing is sold on. What we hold is your account, your attempts, your plans and anything you have generated.',
       },
       {
         q: 'Can I delete my account?',
-        a: 'Yes, from Settings. Deletion is immediate, not queued — your roadmaps, results, resumes and portfolios go with it. Portfolio sites you have already deployed are hosted separately and stay online until you take them down yourself.',
+        a: 'Yes, from Settings. Deletion is immediate, not queued — your plans, results, resumes and portfolios go with it. Portfolio sites you have already deployed are hosted separately and stay online until you take them down yourself.',
       },
     ],
   },

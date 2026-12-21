@@ -102,7 +102,7 @@ const RoadmapPage = () => {
       // fine, but left the history list on screen — the load was invisible
       // unless the learner also clicked "Back to roadmap" themselves.
       setShowHistory(false);
-    } catch (err) { toast.error(getErrorMessage(err, 'Failed to load roadmap.')); }
+    } catch (err) { toast.error(getErrorMessage(err, 'Your plan could not be loaded.')); }
     finally       { setIsRoadmapLoading(false); }
   };
 
@@ -131,8 +131,8 @@ const RoadmapPage = () => {
       setSelectedRoadmapId(data?.roadmap_id || '');
       await loadHistory();
       if (data?.roadmap_id) await loadRoadmapById(data.roadmap_id);
-      toast.success('Roadmap generated successfully!');
-    } catch (err) { toast.error(getErrorMessage(err, 'Failed to generate roadmap.')); }
+      toast.success('Your plan is ready.');
+    } catch (err) { toast.error(getErrorMessage(err, 'Your plan could not be made. Please try again.')); }
     finally       { setIsGenerating(false); }
   };
 
@@ -199,9 +199,9 @@ const RoadmapPage = () => {
         setRoadmapData(null);
         setSelectedRoadmapId('');
       }
-      toast.success(`Deleted the ${item.target_role || 'roadmap'} plan.`);
+      toast.success(`Deleted the ${item.target_role || 'old'} plan.`);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Could not delete that roadmap.'));
+      toast.error(getErrorMessage(err, 'Could not delete that plan.'));
     }
   };
 
@@ -245,9 +245,11 @@ const RoadmapPage = () => {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button variant="secondary" onClick={() => (showHistory ? setShowHistory(false) : handleOpenHistory())}>
-            {showHistory ? 'Back to your plan' : 'Earlier plans'}
-          </Button>
+          {(showHistory || history.length > 0) && (
+            <Button variant="secondary" onClick={() => (showHistory ? setShowHistory(false) : handleOpenHistory())}>
+              {showHistory ? 'Back to your plan' : 'Earlier plans'}
+            </Button>
+          )}
           {!showHistory && roadmapData && <Button variant="secondary" onClick={handleBackToForm}>Make a new plan</Button>}
         </div>
       </div>
@@ -271,6 +273,7 @@ const RoadmapPage = () => {
           onGenerate={handleGenerate}
           profile={profile}
           loadingProfile={loadingProfile}
+          hasPlan={history.some((h) => h.target_role === profile?.target_role)}
         />
       ) : (
         <RoadmapTimeline

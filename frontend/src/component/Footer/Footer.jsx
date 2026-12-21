@@ -28,7 +28,7 @@ const PRODUCT = {
   heading: 'Product',
   links: [
     { label: 'Tracks', to: '/services' },
-    { label: 'Roadmap', to: '/roadmap' },
+    { label: 'Plan', to: '/roadmap' },
     { label: 'Resume builder', to: '/resume-builder' },
     { label: 'ATS check', to: '/ats-analyzer' },
     { label: 'Portfolio', to: '/portfolio-generator' },
@@ -71,8 +71,8 @@ const SIGNED_OUT = {
 const SIGNED_IN = {
   heading: 'Account',
   links: [
-    { label: 'Overview', to: '/assessment' },
-    { label: 'My roadmap', to: '/roadmap/plan' },
+    { label: 'Today', to: '/assessment' },
+    { label: 'My plan', to: '/roadmap/plan' },
     { label: 'Profile', to: '/profile' },
     { label: 'Settings', to: '/settings' },
   ],

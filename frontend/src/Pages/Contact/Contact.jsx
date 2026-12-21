@@ -129,7 +129,7 @@ const Contact = () => {
           </h1>
 
           <p style={{ ...type.prose, margin: '0 0 40px', maxWidth: 460 }}>
-            Bug reports, questions about a roadmap, or a track you wish existed — all of it reaches
+            Bug reports, questions about a plan, or a track you wish existed — all of it reaches
             the people who built this. Include what you were doing when something went wrong and we
             will get there faster.
           </p>

@@ -131,7 +131,7 @@ const Signin = () => {
 
   return (
     <AuthShell
-      quote="A roadmap is only useful if it tells you what to do on Monday."
+      quote="A plan is only useful if it tells you what to do on Monday."
       attribution="The EduPath method"
     >
       <h1 style={{ ...type.authHeading, margin: 0, color: 'var(--color-ink)' }}>Sign in</h1>

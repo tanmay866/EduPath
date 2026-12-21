@@ -26,10 +26,10 @@ const Careers = ({ track, onChoose }) => (
   <section id="careers" className="shell__in hero">
     <div>
       <h2 className="display">Your career,<br />week by week</h2>
-      <p>EduPath plans the route to the job you want, and skips what you already know.</p>
+      <p>EduPath plans your way to the job you want, and skips what you already know.</p>
       <div className="hero__actions">
         <StartFree />
-        <a className="cta-lite round" href="#route">See the route</a>
+        <a className="cta-lite round" href="#plan">See the plan</a>
       </div>
     </div>
     <div className="hero__symbol"><CareerSymbol role={track.name} /></div>
@@ -179,11 +179,11 @@ const Home = () => {
       <Opening key={track.name} track={track} stops={stops} />
       <Careers track={track} onChoose={setTrack} />
 
-      <Feature id="route" title="See the whole route before you start" lead="Every skill gets its weeks." visual={<RoutePreview track={track} stops={stops} week={week} />}>
+      <Feature id="plan" title="See the whole plan before you start" lead="Every skill gets its weeks." visual={<RoutePreview track={track} stops={stops} week={week} />}>
         {`Nothing is scheduled before the thing it depends on. Timed for a ${TRACK_PACE_LEVEL} at ${TRACK_PACE_HOURS} hours a week.`}
       </Feature>
       <Feature flip title="Prove what you know, skip the rest" lead="One test finds your real level." visual={<TestPreview />}>
-        Skills you score well on are shortened or dropped from your route.
+        Skills you score well on are shortened or dropped from your plan.
       </Feature>
       <Feature title="Practise the interview out loud" lead="Answer by voice or by typing." visual={<VoicePreview />}>
         Each answer is scored, with what worked and what to fix.

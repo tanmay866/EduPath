@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback } from 'react';
 import { getQuizResult, retryQuiz } from '../../Services/assessmentService';
-import { updateSkillStatus } from '../../Services/roadmapService';
+import { getRoadmap, updateSkillStatus } from '../../Services/roadmapService';
 import ReportControl from '../../../component/ReportControl';
 import {
   Card, CardHeader, Button, Loading, Empty, MicroLabel, StatusBox, StatStrip, type,
@@ -33,6 +33,9 @@ const ResultPage = () => {
   const [resultData, setResultData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Whether there is a plan for this result to change. Only a 404 means there
+  // is none; a plan that could not be read is still there.
+  const [hasPlan, setHasPlan] = useState(true);
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
@@ -43,7 +46,11 @@ const ResultPage = () => {
   const fetchResultData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await getQuizResult(resultId);
+      const [response, planExists] = await Promise.all([
+        getQuizResult(resultId),
+        getRoadmap().then(() => true).catch((err) => err?.status !== 404),
+      ]);
+      setHasPlan(planExists);
       setResultData(response.data?.data);
     } catch (err) {
       console.error('Failed to fetch result:', err);
@@ -114,9 +121,8 @@ const ResultPage = () => {
     ? percentage >= 80 ? 'Strong pass' : 'Passed'
     : 'Below the pass mark';
 
-  const consequence = passed
-    ? `You answered ${correctAnswers} of ${resultData.totalQuestions} correctly. This result feeds straight into your roadmap.`
-    : `You answered ${correctAnswers} of ${resultData.totalQuestions} correctly and needed 70%. The ${wrongAnswers} you missed become roadmap priorities.`;
+  const scoreLine = `You answered ${correctAnswers} of ${resultData.totalQuestions} correctly${passed ? '' : ' and needed 70% to pass'}.`;
+  const consequence = hasPlan ? scoreLine : `${scoreLine} Your plan will be built around this result.`;
 
   return page(
     <Card>
@@ -180,7 +186,7 @@ const ResultPage = () => {
         sight, their skill profile moved and their roadmap did or did not get
         shorter.
       */}
-      {impact?.summary && (
+      {hasPlan && impact?.summary && (
         <div style={{ padding: '0 34px 26px' }}>
           <div style={{ padding: '16px 18px', background: 'var(--color-surface-attn)', border: '1px solid var(--color-line)', borderRadius: 10 }}>
             <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
@@ -293,7 +299,7 @@ const ResultPage = () => {
       {passed && (resultData.roadmapSkills || []).filter((s) => !markedSkills.includes(s)).length > 0 && (
         <div style={{ padding: '18px 34px', borderTop: '1px solid var(--color-line)' }}>
           <MicroLabel size={10.5} color="var(--color-text-4)" style={{ display: 'block', marginBottom: 8 }}>
-            On your roadmap
+            On your plan
           </MicroLabel>
           <p style={{ fontSize: 14.5, color: 'var(--color-text-2)', margin: '0 0 12px', lineHeight: 1.55 }}>
             {`This assessment covers ${(resultData.roadmapSkills || []).filter((s) => !markedSkills.includes(s)).length === 1 ? 'a skill' : 'skills'} still outstanding on your plan. Mark done if you are confident.`}
@@ -331,7 +337,7 @@ const ResultPage = () => {
       {markedSkills.length > 0 && (
         <div style={{ padding: '14px 34px', borderTop: '1px solid var(--color-line)' }}>
           <p style={{ fontSize: 14, color: 'var(--color-green)', margin: 0 }}>
-            {`Marked done on your roadmap: ${markedSkills.join(', ')}.`}
+            {`Marked done on your plan: ${markedSkills.join(', ')}.`}
           </p>
         </div>
       )}
@@ -342,14 +348,16 @@ const ResultPage = () => {
           borderTop: '1px solid var(--color-line)',
           display: 'flex',
           gap: 12,
-          justifyContent: 'flex-end',
+          flexWrap: 'wrap',
+          alignItems: 'center',
         }}
       >
+        <Button onClick={() => navigate('/roadmap/plan')}>{hasPlan ? 'See my plan' : 'Make my plan'}</Button>
+        <Button variant="secondary" onClick={handleRetry} loading={retrying} loadingLabel="Starting…">Retake</Button>
         {/* Back to this instrument's own attempts, not the Overview. Landing
             on the whole dashboard after reading one result means finding your
             way back into the list to open the next one. */}
-        <Button variant="secondary" onClick={() => navigate('/assessment/result')}>Back to results</Button>
-        <Button onClick={handleRetry} loading={retrying} loadingLabel="Starting…">Retake</Button>
+        <Button variant="quiet" onClick={() => navigate('/assessment/result')}>All results</Button>
       </div>
     </Card>
   );

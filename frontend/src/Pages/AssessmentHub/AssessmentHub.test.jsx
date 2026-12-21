@@ -18,12 +18,19 @@ vi.mock('react-router-dom', async () => ({ ...(await vi.importActual('react-rout
 
 beforeEach(() => {
   sessionStorage.setItem('token', 't');
-  sessionStorage.setItem('tourSeen', '1');
   getPracticeHistory.mockResolvedValue({ data: { data: { results: [] } } });
   getInterviewHistory.mockResolvedValue({ data: { data: { results: [] } } });
 });
 
 describe('the tests hub', () => {
+  test('explains itself only when asked', async () => {
+    getQuizHistory.mockResolvedValue({ data: { data: { pagination: { total: 0 } } } });
+    render(<MemoryRouter initialEntries={['/assessment-hub']}><AssessmentHub /></MemoryRouter>);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'How this works' }));
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/sidebar|roadmap/i);
+  });
+
   test('continues with the first test not taken yet', async () => {
     getQuizHistory.mockResolvedValue({ data: { data: { pagination: { total: 2 } } } });
     render(<MemoryRouter initialEntries={['/assessment-hub']}><AssessmentHub /></MemoryRouter>);

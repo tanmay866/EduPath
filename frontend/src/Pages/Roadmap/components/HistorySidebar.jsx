@@ -91,7 +91,7 @@ const HistorySidebar = ({
   return (
     <Card>
       <CardHeader
-        label="Roadmap history"
+        label="Plan history"
         right={
           <MicroLabel size={10.5} color="var(--color-text-4)">
             {`${history.length} SAVED`}
@@ -104,7 +104,7 @@ const HistorySidebar = ({
           admin
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search roadmaps"
+          placeholder="Search plans"
           style={{ padding: '9px 12px', fontSize: 14 }}
         />
       </div>
@@ -112,9 +112,9 @@ const HistorySidebar = ({
       {isLoading ? (
         <Loading />
       ) : history.length === 0 ? (
-        <Empty>Roadmaps you generate will be listed here.</Empty>
+        <Empty>Plans you generate will be listed here.</Empty>
       ) : filteredHistory.length === 0 ? (
-        <Empty>No roadmap matches that search.</Empty>
+        <Empty>No plan matches that search.</Empty>
       ) : (
         filteredHistory.map((item, i) => {
           const isOpen = selectedRoadmapId === item.roadmap_id;
@@ -154,7 +154,7 @@ const HistorySidebar = ({
               >
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', minWidth: 0 }}>
                   <span style={{ fontSize: 15, fontWeight: isOpen ? 600 : 400, color: 'var(--color-ink)' }}>
-                    {item.target_role || 'Roadmap'}
+                    {item.target_role || 'Plan'}
                   </span>
                   {isCurrent && <Badge tone="green">current</Badge>}
                 </div>
@@ -182,7 +182,7 @@ const HistorySidebar = ({
                   <p style={{ fontSize: 14, color: 'var(--color-clay)', margin: '0 0 8px', lineHeight: 1.5 }}>
                     {item.progress && !item.progress.isEmpty
                       ? `Deleting this also deletes ${progressLine(item.progress)}. This cannot be undone.`
-                      : 'Delete this roadmap? This cannot be undone.'}
+                      : 'Delete this plan? This cannot be undone.'}
                   </p>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <Button
@@ -262,7 +262,7 @@ const HistorySidebar = ({
         <CardFooterNote>
           {query.trim()
             ? `Showing ${filteredHistory.length} of ${history.length}.`
-            : `${history.length} roadmap${history.length === 1 ? '' : 's'} saved. Click one to open it.`}
+            : `${history.length} plan${history.length === 1 ? '' : 's'} saved. Click one to open it.`}
           {superseded.length > 0
             ? ` ${superseded.length} of them ${superseded.length === 1 ? 'has' : 'have'} been replaced by a newer plan.`
             : ''}

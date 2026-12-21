@@ -6,7 +6,6 @@ import { getInterviewHistory } from '../Services/interviewResultService';
 import { LearnerShell, Button } from '../../design';
 import TestArt from './components/TestArt';
 import OnboardingTour from '../../component/OnboardingTour';
-import { markTourSeen } from '../Services/profileService';
 
 /** The four tests, with the next one to take leading. */
 const AssessmentHub = () => {
@@ -19,19 +18,8 @@ const AssessmentHub = () => {
     mockInterview: false,
   });
 
-  // Shown once per account, not once per browser — the flag lives on the user.
-  const [showTour, setShowTour] = useState(
-    () => Boolean(sessionStorage.getItem('token')) && sessionStorage.getItem('tourSeen') !== '1'
-  );
-
-  const dismissTour = () => {
-    setShowTour(false);
-    sessionStorage.setItem('tourSeen', '1');
-    // Closing must not depend on the network. If this fails the tour simply
-    // reappears next session, which is far better than an overlay the user
-    // cannot get out of.
-    markTourSeen().catch((error) => console.error('Could not record tour state:', error));
-  };
+  // Opened by "How this works" only: it used to cover the page on arrival.
+  const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
     const checkCompletedAssessments = async () => {
@@ -145,7 +133,7 @@ const AssessmentHub = () => {
         {next && <Button onClick={() => navigate(next.path)}>{takenCount === 0 ? 'Begin' : `Continue with ${next.title}`}</Button>}
       </div>
     )}>
-      <OnboardingTour open={showTour} onDismiss={dismissTour} />
+      <OnboardingTour open={showTour} onDismiss={() => setShowTour(false)} />
 
       <div className="tests">
         {assessments.map((a) => (

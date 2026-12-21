@@ -54,7 +54,7 @@ const Unsubscribe = () => {
     },
     done: {
       heading: 'That is stopped.',
-      text: 'You will not get the weekly plan email again. Nothing else has changed — your roadmap, your progress and your account are exactly as they were. You can turn it back on in Settings whenever you like.',
+      text: 'You will not get the weekly plan email again. Nothing else has changed — your plan, your progress and your account are exactly as they were. You can turn it back on in Settings whenever you like.',
     },
     malformed: {
       heading: 'That link is incomplete.',

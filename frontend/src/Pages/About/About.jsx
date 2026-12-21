@@ -86,7 +86,7 @@ const About = () => (
       </Para>
 
       <Para>
-        You pick one of six roles, say how many hours a week you have, and get a roadmap: every
+        You pick one of six roles, say how many hours a week you have, and get a plan: every
         skill in that track with a week against it, sorted so nothing appears before its
         prerequisite. Marking a skill done reschedules everything after it. When you are ready to
         apply, your resume is scored against the job description you paste in, and a portfolio site
@@ -122,7 +122,7 @@ const About = () => (
 
       <SubHeading>Where the AI sits</SubHeading>
       <Para>
-        Not in your roadmap. The order comes from a fixed dependency graph and the timings from
+        Not in your plan. The order comes from a fixed dependency graph and the timings from
         arithmetic on the hours you gave us, so a plan can always be explained line by line and
         will not quietly change its mind between one visit and the next.
       </Para>
@@ -135,16 +135,16 @@ const About = () => (
 
       <SubHeading>What the four assessments are for</SubHeading>
       <Para>
-        Only one of them changes your plan. The skill assessment is the one the roadmap reads.
+        Only one of them changes your plan. Your plan is built from the skill assessment.
         Aptitude and CS fundamentals are deliberately not tied to a role — they are practice, not
         planning input. The mock interview scores how well you explain your work and is reported
-        beside your roadmap rather than folded into it, because being able to build something and
+        beside your plan rather than folded into it, because being able to build something and
         being able to talk about it are different problems.
       </Para>
 
       <SubHeading>What we keep</SubHeading>
       <Para>
-        Your account, your attempts, your roadmaps and anything you have generated. Passwords are
+        Your account, your attempts, your plans and anything you have generated. Passwords are
         hashed, never stored as text, and nothing is sold on. Deleting your account removes all of
         it straight away — portfolio sites you have already deployed are hosted separately and stay
         online until you take them down yourself.

@@ -49,7 +49,7 @@ const STORED = [
   {
     what: 'What you told us you want',
     detail:
-      'Target role, experience level, hours per week, preferred learning style, and any skills you list. This is what the roadmap is built from; without it there is nothing to schedule.',
+      'Target role, experience level, hours per week, preferred learning style, and any skills you list. This is what the plan is built from; without it there is nothing to schedule.',
   },
   {
     what: 'Assessments you sit',
@@ -59,7 +59,7 @@ const STORED = [
   {
     what: 'Your plans',
     detail:
-      'Roadmaps including the ones a newer plan replaced, which skills you have marked done, and which weekly tasks you have ticked.',
+      'Plans, including the ones a newer plan replaced, which skills you have marked done, and which weekly tasks you have ticked.',
   },
   {
     what: 'Documents you make here',
@@ -159,7 +159,7 @@ const Privacy = () => (
       <Para>
         Settings has a delete option. It asks for your password and your email address, because a
         stolen session should not be enough to destroy an account and there is nothing that undoes
-        it. Everything above goes with it in one operation — roadmaps, assessments, interviews,
+        it. Everything above goes with it in one operation — plans, assessments, interviews,
         practice, ATS checks, resumes, portfolios and the account itself — and the response tells
         you how many of each were removed.
       </Para>

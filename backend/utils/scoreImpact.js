@@ -42,7 +42,7 @@ export const scoreImpact = (topicName, percentage) => {
       touched,
       meetsBar,
       passMark: PASS_MARK,
-      summary: 'This topic is not yet mapped to a roadmap skill, so the result is kept as a record but does not move your plan.',
+      summary: 'This topic is not yet mapped to a skill on any plan, so the result is kept as a record but does not move your plan.',
       notes,
     };
   }
@@ -55,8 +55,8 @@ export const scoreImpact = (topicName, percentage) => {
 
   notes.push(
     meetsBar
-      ? `At ${PASS_MARK}% or above, ${assessed.length === 1 ? 'this skill' : 'these skills'} can be marked done on your roadmap.`
-      : `The bar for marking a skill done is ${PASS_MARK}%, so ${assessed.length === 1 ? 'it stays' : 'they stay'} on your roadmap for now.`
+      ? `At ${PASS_MARK}% or above, ${assessed.length === 1 ? 'this skill' : 'these skills'} can be marked done on your plan.`
+      : `The bar for marking a skill done is ${PASS_MARK}%, so ${assessed.length === 1 ? 'it stays' : 'they stay'} on your plan for now.`
   );
 
   if (touched.length > 0) {

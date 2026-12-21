@@ -78,6 +78,15 @@ describe('today', () => {
     expect(await screen.findByRole('link', { name: 'Take the skill test' })).toHaveAttribute('href', '/assessment-hub/skill');
   });
 
+  test('after a first test the next step is the plan', async () => {
+    getRoadmap.mockRejectedValue({ success: false, status: 404 });
+    getQuizStats.mockResolvedValue({ data: { data: { overall: { totalQuizzes: 1, averageScore: 40 }, topicPerformance: [] } } });
+    show();
+    expect(await screen.findByRole('link', { name: 'Make my plan' })).toHaveAttribute('href', '/roadmap/plan');
+    expect(screen.queryByText('Start with a skill test')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Take another test' })).toHaveAttribute('href', '/assessment-hub/skill');
+  });
+
   test('a finished plan says so', async () => {
     getRoadmap.mockResolvedValue({ data: plan({ skills: [skill('Express.js', 'completed'), skill('HTML & CSS Basics', 'completed')] }) });
     show();

@@ -28,8 +28,8 @@ const InterviewReadiness = ({ latest, role, loading }) => {
         <div style={{ padding: 20 }}>
           <p style={{ fontSize: 16, color: 'var(--color-text-2)', lineHeight: 1.55, margin: '0 0 16px' }}>
             {role
-              ? `You have not sat a mock interview for ${role} yet. It scores how you explain your work, which the roadmap cannot measure.`
-              : 'A mock interview scores how you explain your work, which the roadmap cannot measure.'}
+              ? `You have not sat a mock interview for ${role} yet. It scores how you explain your work, which the plan cannot measure.`
+              : 'A mock interview scores how you explain your work, which the plan cannot measure.'}
           </p>
           <Button variant="secondary" onClick={() => navigate('/assessment-hub/mock-interview')}>Take one</Button>
         </div>

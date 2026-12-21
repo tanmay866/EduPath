@@ -101,7 +101,7 @@ const TopicProgress = ({ topics = [] }) => {
       })}
 
       <CardFooterNote>
-        Sitting a topic again is how the roadmap learns what you have actually picked up.
+        Take a topic again and your plan learns what you have picked up since.
       </CardFooterNote>
     </Card>
   );

@@ -1,58 +1,41 @@
 import React, { useState } from 'react';
 import { Modal, Button, MicroLabel } from '../design';
 
-/**
- * The one-time orientation shown on the assessment hub.
- *
- * It deliberately does not narrate what is already on screen — the hub and the
- * overview both already say that assessments feed the roadmap. These are the
- * things nothing else explains: that one role drives three different features,
- * which assessments follow it and which do not, that results are kept per role,
- * and that the Build section is a separate thing entirely.
- *
- * Built on the design system's Modal rather than a tour library: the visual
- * language here is specific, and anchored spotlights would need stable targets
- * across components that would break quietly whenever a layout moved.
- */
+/** How the pieces fit together, opened from the tests page. */
 const STEPS = [
   {
-    title: 'One role drives everything',
+    title: 'Your role decides the rest',
     body: (
       <>
-        Your target role decides what the roadmap schedules, what the mock interview
-        asks you, and which topics are suggested first. You pick it once — change it
-        any time under <strong>Profile → Target role</strong>.
+        Your target role shapes your plan, your mock interview and the topics suggested first.
+        You can change it any time in your <strong>Profile</strong>.
       </>
     ),
   },
   {
-    title: 'Four assessments, two follow your role',
+    title: 'Two tests follow your role',
     body: (
       <>
-        The <strong>Skill Assessment</strong> and <strong>AI Mock Interview</strong> are
-        built around your role. <strong>Aptitude</strong> and <strong>CS Fundamentals</strong> are
-        not, on purpose — reasoning and core computer science are the same whichever
-        track you are on.
+        <strong>Skill Assessment</strong> and <strong>AI Mock Interview</strong> are about your
+        role. <strong>Aptitude</strong> and <strong>CS Fundamentals</strong> are the same for everyone.
       </>
     ),
   },
   {
-    title: 'Results become your plan',
+    title: 'Skill tests shape your plan',
     body: (
       <>
-        What you get wrong is what the roadmap schedules first, so a low score is
-        useful rather than embarrassing. Results are stored per role — switching
-        tracks starts a fresh plan and keeps the old one for when you come back.
+        Skills you know get shorter and skills you miss get more time, so a low score is useful.
+        Each role keeps its own plan and results.
       </>
     ),
   },
   {
-    title: 'Build is for when you are ready to apply',
+    title: 'Apply when you are ready',
     body: (
       <>
-        <strong>Resume</strong>, <strong>ATS check</strong> and <strong>Portfolio</strong> in
-        the sidebar sit outside the learning path. Nothing there depends on finishing
-        your roadmap, so you can use them whenever you need them.
+        Your resume, ATS check and portfolio are under <strong>Resume</strong>. You do not have to
+        finish your plan first.
       </>
     ),
   },

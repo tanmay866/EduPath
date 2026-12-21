@@ -11,6 +11,13 @@ import {
   MicroLabel, Loading, InlineMessage, type,
 } from '../../design';
 
+/** What still has to be answered, in the order it is asked. */
+const findMissing = (form) => ({
+  ...(!form.target_role && { target_role: 'Choose the role you want.' }),
+  ...(!form.experience_level && { experience_level: 'Choose your level.' }),
+  ...(!(Number(form.hours_per_week) >= 1) && { hours_per_week: 'Enter how many hours a week you can study.' }),
+});
+
 const Page = ({ children }) => (
   <div style={{ background: 'var(--color-paper)', minHeight: '100vh', padding: '48px 32px' }}>
     <div style={{ maxWidth: 720, margin: '0 auto' }}>{children}</div>
@@ -40,12 +47,14 @@ const SELECT_STYLE = {
 const Onboarding = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get('next') || '/assessment-hub';
+  const next = params.get('next') || '/assessment';
 
   const { user, isAuthenticated, refresh } = useAuth();
   const { roles: careerRoles } = useCareerRoles();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // What is missing, by field name, so each message sits by its own box.
+  const [errors, setErrors] = useState({});
   const [skillInput, setSkillInput] = useState('');
   // Set when answers were recovered, so the restore is announced rather than
   // silently pre-filling fields the user does not remember typing.
@@ -104,7 +113,10 @@ const Onboarding = () => {
     saveDraft(user?.id, form);
   }, [form, loading, user?.id]);
 
-  const change = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const change = ({ target }) => {
+    setForm((prev) => ({ ...prev, [target.name]: target.value }));
+    setErrors((prev) => ({ ...prev, [target.name]: undefined }));
+  };
 
   const addSkill = () => {
     const value = skillInput.trim();
@@ -122,10 +134,11 @@ const Onboarding = () => {
   const handleSave = async (e) => {
     e.preventDefault();
 
-    if (!form.target_role)      { toast.error('Pick the role you are working towards.'); return; }
-    if (!form.experience_level) { toast.error('Pick your experience level.'); return; }
-    if (!Number(form.hours_per_week) || Number(form.hours_per_week) < 1) {
-      toast.error('Enter how many hours a week you can study.');
+    const missing = findMissing(form);
+    const [first] = Object.keys(missing);
+    setErrors(missing);
+    if (first) {
+      e.currentTarget.elements[first]?.focus();
       return;
     }
 
@@ -173,8 +186,7 @@ const Onboarding = () => {
           What are you working towards?
         </h1>
         <p style={{ fontSize: 15, color: 'var(--color-text-2)', lineHeight: 1.6, margin: '10px 0 0' }}>
-          Your roadmap and assessments are built from this. You only answer it once —
-          it lives on your profile and you can change it there whenever you like.
+          Your plan and tests are built from this. You can change it in your profile at any time.
         </p>
       </div>
 
@@ -185,11 +197,11 @@ const Onboarding = () => {
       )}
 
       <Card>
-        <CardHeader label="Your track" />
-        <form onSubmit={handleSave}>
+        <CardHeader label="Your goal" />
+        <form onSubmit={handleSave} noValidate>
           <div style={{ padding: '22px 24px' }}>
             <FieldGroup>
-              <Field label="Target role">
+              <Field label="Target role" error={errors.target_role}>
                 <select name="target_role" value={form.target_role} onChange={change} style={SELECT_STYLE}>
                   <option value="">Select your target role</option>
                   {careerRoles.map((role) => (
@@ -198,7 +210,7 @@ const Onboarding = () => {
                 </select>
               </Field>
 
-              <Field label="Experience level">
+              <Field label="Experience level" error={errors.experience_level}>
                 <select name="experience_level" value={form.experience_level} onChange={change} style={SELECT_STYLE}>
                   <option value="">Select your level</option>
                   <option value="beginner">Beginner</option>
@@ -207,13 +219,14 @@ const Onboarding = () => {
                 </select>
               </Field>
 
-              <Field label="Hours per week" help="Be realistic — the plan is paced from this.">
+              <Field label="Hours per week" help="Be realistic. Your plan is paced from this." error={errors.hours_per_week}>
                 <Input
                   name="hours_per_week"
                   type="number"
                   min="1"
                   value={form.hours_per_week}
                   onChange={change}
+                  error={Boolean(errors.hours_per_week)}
                   placeholder="10"
                 />
               </Field>
@@ -291,7 +304,7 @@ const Onboarding = () => {
             <Button
               type="button"
               variant="quiet"
-              onClick={() => navigate('/assessment-hub', { replace: true })}
+              onClick={() => navigate('/assessment', { replace: true })}
             >
               Set this up later
             </Button>
@@ -301,8 +314,7 @@ const Onboarding = () => {
           </div>
         </form>
         <CardFooterNote>
-          Changing your role later starts a fresh plan for it — the work recorded against
-          your current one is kept.
+          If you change your role later, you start a new plan and keep the old one.
         </CardFooterNote>
       </Card>
     </Page>

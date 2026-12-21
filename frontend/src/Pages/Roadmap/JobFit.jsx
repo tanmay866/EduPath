@@ -99,7 +99,7 @@ const JobFit = () => {
       window.dispatchEvent(new Event('sessionStorageUpdated'));
       navigate('/roadmap/plan');
     } catch (err) {
-      setError(err?.message || 'Could not change your track. Try again in a moment.');
+      setError(err?.message || 'Could not change your target role. Try again in a moment.');
       setSwitching(false);
     }
   };
@@ -154,10 +154,10 @@ const JobFit = () => {
                 {total > 0 && <strong className="jf-ring" style={{ '--coverage': percentage + '%' }}>{percentage}%</strong>}
                 <div>
                   <h2>{known.length} of {total} recognized skills matched</h2>
-                  <p>Closest track · {result.matched_role}</p>
+                  <p>Closest role · {result.matched_role}</p>
                 </div>
               </div>
-              <p>This percentage covers recognized skills in the closest track. It doesn’t predict hiring chances.</p>
+              <p>This percentage covers recognized skills in the closest role. It doesn’t predict hiring chances.</p>
               <p>We count skills on your <Link className="text-link" to="/profile">profile</Link> and assessment scores of 70% or higher for your current role. Checking off a skill in Plan alone doesn’t count.</p>
               <SkillList title="Skills you have" skills={known} known />
               <SkillList title="Skills to review" skills={missing} />

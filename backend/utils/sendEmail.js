@@ -60,7 +60,7 @@ export const sendWelcomeEmail = async (user) => {
         { label: 'Login ID', value: user.loginId },
         { label: 'Email', value: user.email },
       ]),
-      paragraph('To get started, complete your profile and pick a target role &mdash; that is what your roadmap and skill assessments are built from.'),
+      paragraph('To get started, complete your profile and pick a target role &mdash; that is what your plan and skill tests are built from.'),
       button('Open EduPath', `${process.env.FRONTEND_URL}/profile`),
       notice('EduPath will never email you your password, and will never ask for it. If a message claims to, it did not come from us.'),
     ].join('\n'),

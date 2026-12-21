@@ -15,14 +15,14 @@ const STAGES = [
   {
     name: 'Assess',
     description:
-      'Four instruments rather than one: a skills quiz you set to your own level, an aptitude test, CS fundamentals, and a spoken AI mock interview. The skills quiz is what the roadmap reads — the other three tell you where you stand without changing the plan, including the parts you would rather not know about.',
+      'Four instruments rather than one: a skills quiz you set to your own level, an aptitude test, CS fundamentals, and a spoken AI mock interview. The skills quiz is what the plan reads — the other three tell you where you stand without changing the plan, including the parts you would rather not know about.',
     stack: 'SKILL QUIZ · APTITUDE · CS FUNDAMENTALS · MOCK INTERVIEW',
     to: '/assessment-hub',
   },
   {
     name: 'Plan',
     description:
-      'Your profile becomes a roadmap: every skill in the track, sorted so nothing is scheduled before its prerequisite, sized to the hours you said you have each week. Mark a skill done and everything after it moves. There is always exactly one thing that is current.',
+      'Your profile becomes a plan: every skill in the track, sorted so nothing is scheduled before its prerequisite, sized to the hours you said you have each week. Mark a skill done and everything after it moves. There is always exactly one thing that is current.',
     stack: 'DEPENDENCY SORTED · WEEKLY SCHEDULE · GAP REPORT',
     to: '/roadmap',
   },
@@ -64,8 +64,8 @@ const Work = () => (
 
     <section style={{ padding: '56px 0 80px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 32, flexWrap: 'wrap' }}>
       <p style={{ ...type.body, margin: 0, maxWidth: 460 }}>
-        The whole loop is free. Start at the assessment and your first roadmap appears on the next
-        screen.
+        The whole loop is free. Start at the assessment and your first plan is one click
+        from the result.
       </p>
       <div style={{ display: 'flex', gap: 12, flexShrink: 0 }}>
         <StartLink>

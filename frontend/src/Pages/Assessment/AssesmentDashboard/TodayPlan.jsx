@@ -5,15 +5,24 @@ import { CareerSymbol, WeekStrip } from '../../../design';
 import { currentWeek, completedSkillNames } from '../../Roadmap/weekProgress';
 import { useWeekTicks } from '../../Roadmap/useWeekTicks';
 
-/** Before there is a plan: one first step, and a way past it. */
-export const NoPlan = () => (
+/** Before there is a plan: one next step, and a way past it. */
+export const NoPlan = ({ tested = false }) => (
   <section className="start">
-    <div>
-      <h1 className="display">Start with a skill test</h1>
-      <p>Your plan is built from the result, and skips what you already know.</p>
-      <Link className="cta" to="/assessment-hub/skill">Take the skill test</Link>
-      <Link className="cta-lite" to="/roadmap/plan">Make a plan without it</Link>
-    </div>
+    {tested ? (
+      <div>
+        <h1 className="display">Now make your plan</h1>
+        <p>It is built around your test results, one week at a time.</p>
+        <Link className="cta" to="/roadmap/plan">Make my plan</Link>
+        <Link className="cta-lite" to="/assessment-hub/skill">Take another test</Link>
+      </div>
+    ) : (
+      <div>
+        <h1 className="display">Start with a skill test</h1>
+        <p>Your plan is built from the result, and skips what you already know.</p>
+        <Link className="cta" to="/assessment-hub/skill">Take the skill test</Link>
+        <Link className="cta-lite" to="/roadmap/plan">Make a plan without it</Link>
+      </div>
+    )}
     <CareerSymbol role={sessionStorage.getItem('targetRole')} />
   </section>
 );

@@ -130,7 +130,7 @@ export const generateRoadmap = async (req, res) => {
         if (!user || !profileIsComplete) {
             return res.status(400).json({
                 success: false,
-                message: "Complete your profile before generating a roadmap.",
+                message: "Complete your profile before making a plan.",
             });
         }
 
@@ -282,7 +282,7 @@ export const getRoadmap = async (req, res) => {
         if (!roadmap) {
             return res.status(404).json({
                 success: false,
-                message: "No active roadmap found. Generate one first.",
+                message: "You have no plan yet. Make one first.",
             });
         }
 
@@ -315,7 +315,7 @@ export const getRoadmapById = async (req, res) => {
         if (!roadmap) {
             return res
                 .status(404)
-                .json({ success: false, message: "Roadmap not found." });
+                .json({ success: false, message: "Plan not found." });
         }
 
         // A plan is built from the skill gaps known at the time. Assessments
@@ -450,7 +450,7 @@ export const updateSkillStatus = async (req, res) => {
         if (!roadmap) {
             return res.status(404).json({
                 success: false,
-                message: "Active roadmap not found.",
+                message: "You have no active plan.",
             });
         }
 
@@ -460,7 +460,7 @@ export const updateSkillStatus = async (req, res) => {
         if (!skillNode) {
             return res.status(404).json({
                 success: false,
-                message: `Skill "${skill}" not found in roadmap.`,
+                message: `Skill "${skill}" is not on your plan.`,
             });
         }
 
@@ -516,7 +516,7 @@ export const updateTaskStatus = async (req, res) => {
             status: { $in: LIVE_STATUSES },
         });
         if (!roadmap) {
-            return res.status(404).json({ success: false, message: "Active roadmap not found." });
+            return res.status(404).json({ success: false, message: "You have no active plan." });
         }
 
         const week = roadmap.weekly_plans.find((w) => w.week_number === weekNumber);
@@ -686,7 +686,7 @@ export const adaptRoadmap = async (req, res) => {
         if (!roadmap) {
             return res.status(404).json({
                 success: false,
-                message: "No active roadmap to adapt. Generate one first.",
+                message: "You have no plan to update. Make one first.",
             });
         }
 
@@ -812,7 +812,7 @@ export const deleteRoadmap = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Roadmap deleted.",
+            message: "Plan deleted.",
             data: {
                 roadmap_id: roadmap.roadmap_id,
                 target_role: roadmap.target_role,

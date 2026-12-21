@@ -66,7 +66,7 @@ const Terms = () => (
       <SubHeading>What the scores actually mean</SubHeading>
       <Para>
         Every number this product produces is an estimate, and it is worth being plain about how
-        each one is arrived at. A roadmap&rsquo;s week count is arithmetic on the hours a curriculum
+        each one is arrived at. A plan&rsquo;s week count is arithmetic on the hours a curriculum
         assumes and the hours you said you have; it is not a prediction about you. An ATS score
         measures one resume against one job posting using four weighted dimensions — a different
         posting gives a different number, and no employer&rsquo;s real system is being consulted. A
@@ -82,7 +82,7 @@ const Terms = () => (
         Quiz questions and mock interview evaluations come from a language model. It gets things
         wrong: a question can be badly worded, an answer marked correct can be arguable, and
         feedback on an interview answer is an opinion rather than a verdict. Treat it as practice.
-        Where the roadmap itself is concerned no model is involved — the plan is built by ordinary
+        Where the plan itself is concerned no model is involved — the plan is built by ordinary
         code from a fixed curriculum, which is why the same inputs always produce the same plan.
       </Para>
 
