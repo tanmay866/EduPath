@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TRACKS, TRACK_PACE_HOURS } from './tracks';
 
@@ -12,6 +13,24 @@ const QUESTIONS = [
   ['Will it get me a job?', 'No one can promise that. It shows you what the job needs, helps you learn it in order, and gets your resume, portfolio and interview answers ready.'],
 ];
 
+/**
+ * A button rather than <details>: Safari cannot animate that one's height.
+ * The answer stays on the page so there is something to slide, and `inert`
+ * keeps it away from the keyboard and screen readers while closed.
+ */
+const Question = ({ question, answer, startOpen }) => {
+  const [open, setOpen] = useState(startOpen);
+  const id = useId();
+  return (
+    <div className="question">
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{question}</button>
+      </h3>
+      <div id={id} className="question__answer" inert={!open}><div><p>{answer}</p></div></div>
+    </div>
+  );
+};
+
 const Questions = () => (
   <section id="questions" className="shell__in questions">
     <div>
@@ -20,10 +39,7 @@ const Questions = () => (
     </div>
     <div>
       {QUESTIONS.map(([question, answer], i) => (
-        <details key={question} open={i === 0}>
-          <summary>{question}</summary>
-          <p>{answer}</p>
-        </details>
+        <Question key={question} question={question} answer={answer} startOpen={i === 0} />
       ))}
     </div>
   </section>

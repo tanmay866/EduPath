@@ -17,16 +17,25 @@
 /* ── Questions ── */
 .questions { display: grid; grid-template-columns: 5fr 7fr; gap: 28px 24px; align-items: start; padding-top: 130px; }
 .questions .text-link { margin-top: 20px; }
-.questions details { border-bottom: 1px solid var(--color-line); }
-.questions details:first-child { border-top: 1px solid var(--color-line); }
-.questions summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding: 12px 0; font-size: 19px; font-weight: 500; letter-spacing: -0.025em; cursor: pointer; list-style: none; }
-.questions summary::-webkit-details-marker { display: none; }
-.questions summary::after { content: ''; flex: none; width: 13px; height: 13px; background: linear-gradient(currentColor 0 0) 50% / 100% 1.5px no-repeat, linear-gradient(currentColor 0 0) 50% / 1.5px 100% no-repeat; }
-.questions details[open] summary::after { background-size: 100% 1.5px, 0 0; }
-.questions details p { margin: 0; padding: 0 40px 24px 0; max-width: 600px; font-size: 17px; line-height: 1.55; color: var(--color-text-2); }
+.question { --slide: 340ms cubic-bezier(0.4, 0, 0.2, 1); border-bottom: 1px solid var(--color-line); }
+.question:first-child { border-top: 1px solid var(--color-line); }
+.question h3 { margin: 0; }
+.question button { position: relative; display: block; width: 100%; min-height: 64px; padding: 12px 36px 12px 0; font: inherit; font-size: 19px; font-weight: 500; letter-spacing: -0.025em; text-align: left; color: var(--color-ink); background: none; border: 0; cursor: pointer; }
+/* A plus whose upright turns flat to make the minus. */
+.question button::before, .question button::after { content: ''; position: absolute; right: 0; top: calc(50% - 1px); width: 13px; height: 1.5px; background: currentColor; transition: transform var(--slide); }
+.question button::after { transform: rotate(90deg); }
+.question button[aria-expanded='true']::after { transform: rotate(180deg); }
+.question__answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--slide); }
+.question__answer > div { min-height: 0; overflow: hidden; }
+.question__answer p { margin: 0; padding: 0 40px 24px 0; max-width: 600px; font-size: 17px; line-height: 1.55; color: var(--color-text-2); opacity: 0; transition: opacity 200ms ease-out; }
+.question__answer:not([inert]) { grid-template-rows: 1fr; }
+.question__answer:not([inert]) p { opacity: 1; transition-delay: 60ms; }
+@media (prefers-reduced-motion: reduce) {
+  .question button::before, .question button::after, .question__answer, .question__answer p { transition: none; }
+}
 
 @media (max-width: 900px) {
   .sample { padding: 22px 18px; }
   .questions { grid-template-columns: minmax(0, 1fr); padding-top: 90px; }
-  .questions details p { padding-right: 0; }
+  .question__answer p { padding-right: 0; }
 }
