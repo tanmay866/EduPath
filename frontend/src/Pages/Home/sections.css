@@ -1,0 +1,32 @@
+/* ── The sample test ── */
+.sample { padding: 28px; }
+.sample .feature__question:focus { outline: none; }
+.sample .answer[aria-disabled] { cursor: default; }
+.sample .answer[aria-disabled]:active { transform: none; }
+.sample .answer[data-state='other'] { color: var(--color-text-3); box-shadow: inset 0 0 0 1px var(--color-line); }
+.sample .answer[data-state='wrong'] { box-shadow: inset 0 0 0 2px var(--color-clay); background: #fdf3f3; }
+.sample .answer[data-state='wrong'] em { color: var(--color-clay); }
+.sample .answer em { white-space: nowrap; }
+.sample__why { margin: 0; line-height: 1.5; color: var(--color-text-2); }
+.sample__why:not(:empty) { margin-top: 18px; animation: arrive 380ms var(--ease); }
+.sample__why b { font-weight: 600; color: var(--color-ink); }
+.sample__next { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.sample__next > b { margin-right: 8px; font-weight: 600; }
+.sample__next button { border: 0; font-family: inherit; cursor: pointer; }
+
+/* ── Questions ── */
+.questions { display: grid; grid-template-columns: 5fr 7fr; gap: 28px 24px; align-items: start; padding-top: 130px; }
+.questions .text-link { margin-top: 20px; }
+.questions details { border-bottom: 1px solid var(--color-line); }
+.questions details:first-child { border-top: 1px solid var(--color-line); }
+.questions summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding: 12px 0; font-size: 19px; font-weight: 500; letter-spacing: -0.025em; cursor: pointer; list-style: none; }
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: ''; flex: none; width: 13px; height: 13px; background: linear-gradient(currentColor 0 0) 50% / 100% 1.5px no-repeat, linear-gradient(currentColor 0 0) 50% / 1.5px 100% no-repeat; }
+.questions details[open] summary::after { background-size: 100% 1.5px, 0 0; }
+.questions details p { margin: 0; padding: 0 40px 24px 0; max-width: 600px; font-size: 17px; line-height: 1.55; color: var(--color-text-2); }
+
+@media (max-width: 900px) {
+  .sample { padding: 22px 18px; }
+  .questions { grid-template-columns: minmax(0, 1fr); padding-top: 90px; }
+  .questions details p { padding-right: 0; }
+}

@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import './motion.css';
+import './sections.css';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import StartFree from './StartFree';
@@ -9,6 +10,8 @@ import { careerLineId } from '../../design/careerLine';
 import { TRACKS, TRACK_PACE_HOURS, TRACK_PACE_LEVEL } from './tracks';
 import routes from './routes.json';
 import Opening from './Opening';
+import SampleTest from './SampleTest';
+import Questions from './Questions';
 
 /**
  * The landing page. Its pictures are EduPath's own screens, and choosing a
@@ -64,22 +67,6 @@ const RoutePreview = ({ track, stops, week }) => (
       ))}
     </ul>
   </>
-);
-
-const ANSWERS = ['Express skips to the next middleware', 'The request hangs until it times out', 'The server returns a 404'];
-
-const TestPreview = () => (
-  <div style={{ padding: 28 }}>
-    <div className="segments">{Array.from({ length: 10 }, (_, i) => <i key={i} data-done={i < 3 || undefined} />)}</div>
-    <p className="feature__question">An Express middleware never calls next() and sends no response. What happens?</p>
-    <ul className="answers">
-      {ANSWERS.map((answer, i) => (
-        <li key={answer} className="answer" data-state={i === 1 ? 'right' : undefined}>
-          <kbd>{'ABC'[i]}</kbd>{answer}{i === 1 && <em>Correct</em>}
-        </li>
-      ))}
-    </ul>
-  </div>
 );
 
 const VoicePreview = () => (
@@ -182,7 +169,7 @@ const Home = () => {
       <Feature id="plan" title="See the whole plan before you start" lead="Every skill gets its weeks." visual={<RoutePreview track={track} stops={stops} week={week} />}>
         {`Nothing is scheduled before the thing it depends on. Timed for a ${TRACK_PACE_LEVEL} at ${TRACK_PACE_HOURS} hours a week.`}
       </Feature>
-      <Feature flip title="Prove what you know, skip the rest" lead="One test finds your real level." visual={<TestPreview />}>
+      <Feature flip title="Prove what you know, skip the rest" lead="One test finds your real level." visual={<SampleTest />}>
         Skills you score well on are shortened or dropped from your plan.
       </Feature>
       <Feature title="Practise the interview out loud" lead="Answer by voice or by typing." visual={<VoicePreview />}>
@@ -206,10 +193,12 @@ const Home = () => {
             ))}
           </ul>
         </Tile>
-        <Tile wide title="Replan when you slip" text="Miss a week and the plan can be rebuilt around it. Finished work stays finished.">
+        <Tile wide title="Miss a week, keep your place" text="See how far behind you are and carry on. Finished work stays finished.">
           <WeekStrip key={track.name} total={track.weeks} current={week} starts={stops.map((s) => s.week)} />
         </Tile>
       </section>
+
+      <Questions />
 
       <section className="shell__in start landing__end">
         <div>

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '../Context/useAuth';
 import Navbar from '../../component/Navbar/Navbar';
 import Home from './Home';
+import { TRACKS } from './tracks';
 
 test('Start free follows sign-in and sign-out across the homepage and header', () => {
   const page = (isAuthenticated) => (
@@ -79,4 +80,16 @@ test('account menu links, dismissal and sign-out confirmation', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Stay signed in' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(trigger).toHaveFocus();
+});
+
+test('answers the common questions, with the plan lengths the careers really have', () => {
+  render(
+    <MemoryRouter>
+      <AuthContext.Provider value={{ isAuthenticated: false }}><Home /></AuthContext.Provider>
+    </MemoryRouter>
+  );
+  const weeks = TRACKS.map((track) => track.weeks);
+  expect(screen.getByText('Is it really free?')).toBeInTheDocument();
+  expect(screen.getByText(new RegExp(`${Math.min(...weeks)} to ${Math.max(...weeks)} weeks`))).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'See all questions' })).toHaveAttribute('href', '/faq');
 });
