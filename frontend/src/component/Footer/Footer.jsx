@@ -28,7 +28,6 @@ const PRODUCT = {
   heading: 'Product',
   links: [
     { label: 'Tracks', to: '/services' },
-    { label: 'Plan', to: '/roadmap' },
     { label: 'Resume builder', to: '/resume-builder' },
     { label: 'ATS check', to: '/ats-analyzer' },
     { label: 'Portfolio', to: '/portfolio-generator' },

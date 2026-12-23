@@ -26,7 +26,7 @@ import Home from './Pages/Home/Home'
 const About = lazy(() => import('./Pages/About/About'))
 const Terms = lazy(() => import('./Pages/Legal/Terms'))
 const Privacy = lazy(() => import('./Pages/Legal/Privacy'))
-const Work = lazy(() => import('./Pages/Work/Work'))
+const HowItWorks = lazy(() => import('./Pages/HowItWorks/HowItWorks'))
 const Contact = lazy(() => import('./Pages/Contact/Contact'))
 const FAQ = lazy(() => import('./Pages/FAQ/FAQ'))
 const Services = lazy(() => import('./Pages/Services/Services'))
@@ -43,7 +43,6 @@ const SettingsPage = lazy(() => import('./Pages/Settings/SettingsPage'))
 const ResumePage = lazy(() => import('./Pages/Profile/ResumePage'))
 
 // Roadmap.
-const CareerRoadmap = lazy(() => import('./Pages/Roadmap/CareerRoadmap'))
 const RoadmapPage = lazy(() => import('./Pages/Roadmap/RoadmapPage'))
 const JobFit = lazy(() => import('./Pages/Roadmap/JobFit'))
 
@@ -59,6 +58,7 @@ const ResumeBuilder = lazy(() => import('./component/features/ResumeBuilder'))
 const PortfolioGenerator = lazy(() => import('./component/features/PortfolioGenerator'))
 const ATSAnalyzer = lazy(() => import('./component/features/ATSAnalyzer'))
 const PublicPortfolio = lazy(() => import('./Pages/PublicPortfolio'))
+const NotFound = lazy(() => import('./Pages/NotFound/NotFound'))
 
 // Assessment Hub Components
 const AssessmentHub = lazy(() => import('./Pages/AssessmentHub/AssessmentHub'))
@@ -170,11 +170,12 @@ const App = () => {
               read these before handing over an email address. */}
           <Route path="/terms" element={<Chrome><Terms /></Chrome>} />
           <Route path="/privacy" element={<Chrome><Privacy /></Chrome>} />
-          <Route path="/work" element={<Chrome><Work /></Chrome>} />
+          <Route path="/work" element={<Chrome><HowItWorks /></Chrome>} />
           <Route path="/contact" element={<Chrome><Contact /></Chrome>} />
           <Route path="/faq" element={<Chrome><FAQ /></Chrome>} />
           <Route path="/services" element={<Chrome><Services /></Chrome>} />
-          <Route path="/roadmap" element={<Chrome><CareerRoadmap /></Chrome>} />
+          {/* Had its own explainer, now part of How it works. */}
+          <Route path="/roadmap" element={<Navigate to="/work" replace />} />
           {/* The plan lives at a URL that names the page. It used to be
               /roadmap/generate, which describes an action — you land there to
               read a plan you already have, and generating is a button on it. */}
@@ -234,6 +235,7 @@ const App = () => {
               under /u so a handle cannot shadow /roadmap or /profile. */}
           <Route path="/u/:username" element={<PublicPortfolio />} />
           <Route path="/:username" element={<PublicPortfolio />} />
+          <Route path="*" element={<Chrome><NotFound /></Chrome>} />
         </Routes>
         </Suspense>
         </ChunkErrorBoundary>

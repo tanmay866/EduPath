@@ -20,7 +20,9 @@ const settingsSchema = new mongoose.Schema(
     },
     maxQuestions: { type: Number, default: 10, min: 1, max: 50 },
     maxDuration: { type: Number, default: 30, min: 1, max: 180 },
-    maxModules: { type: Number, default: 8, min: 1, max: 30 },
+    // At least the longest track, which is MERN with 14. Any lower and the
+    // public pages promise skills the plan then leaves out.
+    maxModules: { type: Number, default: 14, min: 1, max: 30 },
     defaultLevel: {
       type: String,
       enum: ['Beginner', 'Intermediate', 'Advanced'],

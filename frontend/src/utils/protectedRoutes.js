@@ -33,7 +33,7 @@ const PROTECTED_PREFIXES = [
 ];
 
 /**
- * `/roadmap` is the marketing page and is public; `/roadmap/plan` is the
+ * `/roadmap` leads to How it works and is public; `/roadmap/plan` is the
  * learner's actual plan and is not. Prefix matching alone would make the
  * public one protected, so the specific path is listed above and the bare
  * one has to stay out of it.

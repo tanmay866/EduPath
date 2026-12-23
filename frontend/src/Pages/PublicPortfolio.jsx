@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
+import Navbar from '../component/Navbar/Navbar';
+import Footer from '../component/Footer/Footer';
+import NotFound from './NotFound/NotFound';
 import { API_URL } from '../config';
 import {
   TemplateEditorial,
@@ -30,6 +33,7 @@ export default function PublicPortfolio() {
   const [portfolio, setPortfolio] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     const fetchPortfolio = async () => {
@@ -40,6 +44,10 @@ export default function PublicPortfolio() {
           : `${API_BASE}/api/portfolio/u/${username}`;
 
         const res = await fetch(apiUrl);
+        if (res.status === 404) {
+          setMissing(true);
+          return;
+        }
         const result = await res.json();
         if (!result.success) {
           setError(result.message || 'Portfolio not found');
@@ -76,6 +84,13 @@ export default function PublicPortfolio() {
   );
 
   if (loading) return state(<Loading label="Loading portfolio" />);
+
+  // A bare name such as /abuot is far more often a mistyped page than a
+  // portfolio, so only /p and /u say it was one.
+  if (missing) {
+    const kind = /^\/[pu]\//.test(location.pathname) ? 'portfolio' : 'page';
+    return <><Navbar /><NotFound kind={kind} /><Footer /></>;
+  }
 
   if (error) {
     return state(
