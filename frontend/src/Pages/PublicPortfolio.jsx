@@ -85,12 +85,7 @@ export default function PublicPortfolio() {
 
   if (loading) return state(<Loading label="Loading portfolio" />);
 
-  // A bare name such as /abuot is far more often a mistyped page than a
-  // portfolio, so only /p and /u say it was one.
-  if (missing) {
-    const kind = /^\/[pu]\//.test(location.pathname) ? 'portfolio' : 'page';
-    return <><Navbar /><NotFound kind={kind} /><Footer /></>;
-  }
+  if (missing) return <><Navbar /><NotFound kind="portfolio" /><Footer /></>;
 
   if (error) {
     return state(

@@ -234,7 +234,6 @@ const App = () => {
               never added, so the handle had nowhere to land. Namespaced
               under /u so a handle cannot shadow /roadmap or /profile. */}
           <Route path="/u/:username" element={<PublicPortfolio />} />
-          <Route path="/:username" element={<PublicPortfolio />} />
           <Route path="*" element={<Chrome><NotFound /></Chrome>} />
         </Routes>
         </Suspense>

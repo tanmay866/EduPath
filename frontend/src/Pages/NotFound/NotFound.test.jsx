@@ -11,7 +11,6 @@ const visit = (path, isAuthenticated = false) => render(
       <Routes>
         <Route path="/p/:portfolioId" element={<PublicPortfolio />} />
         <Route path="/u/:username" element={<PublicPortfolio />} />
-        <Route path="/:username" element={<PublicPortfolio />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AuthContext.Provider>
@@ -34,7 +33,6 @@ test('offers a learner their own page', () => {
 });
 
 test.each([
-  ['/abuot', 'This step isn’t on the plan'],
   ['/u/nobody', 'This portfolio isn’t here'],
   ['/p/123', 'This portfolio isn’t here'],
 ])('%s says what is missing', async (path, title) => {
