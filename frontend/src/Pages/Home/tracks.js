@@ -39,7 +39,7 @@ export const TRACKS = [
   },
   {
     name: 'AI/ML Engineer',
-    stack: 'Python, PyTorch, LLMs, evaluation, MLOps',
+    stack: 'Python, PyTorch, NLP, LLMs, MLOps',
     weeks: 42,
     nodes: 9,
     summary:
@@ -63,7 +63,7 @@ export const TRACKS = [
   },
   {
     name: 'Mobile Developer',
-    stack: 'React Native, Swift, Kotlin, store release',
+    stack: 'React Native, Flutter, Swift, Kotlin',
     weeks: 29,
     nodes: 8,
     summary:
@@ -71,7 +71,7 @@ export const TRACKS = [
   },
   {
     name: 'Cybersecurity Engineer',
-    stack: 'Networking, threat modelling, pentesting',
+    stack: 'Networking, cryptography, pentesting',
     weeks: 32,
     nodes: 7,
     summary:
@@ -91,5 +91,8 @@ export const TRACK_TECHNOLOGIES = [
     TRACKS.flatMap((track) => track.stack.split(',').map((name) => name.trim())).filter(Boolean)
   ),
 ];
+
+/** "a MERN Developer", "an AI/ML Engineer". */
+export const oneOf = (career) => `${/^[AEIOU]/.test(career) ? 'an' : 'a'} ${career}`;
 
 export default TRACKS;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { oneOf } from '../Home/tracks';
 import { PACE, skillsFor } from './skills';
 
 const about = (hours) => {
@@ -25,7 +26,7 @@ const OneSkill = ({ career }) => {
           {/* Only the name is announced; the rest is there to be read. */}
           <p className="how-skill__name" role="status"><span>{skill.name}</span></p>
           <div className="how-skill__bar">
-            <p>{`Skill ${index + 1} of ${skills.length} for a ${career}`}</p>
+            <p>{`Skill ${index + 1} of ${skills.length} for ${oneOf(career)}`}</p>
             <div>
               <button type="button" className="cta-lite round" aria-disabled={index === 0 || undefined} onClick={() => move(-1)}>Previous</button>
               <button type="button" className="cta-lite round" aria-disabled={index === last || undefined} onClick={() => move(1)}>Next skill</button>

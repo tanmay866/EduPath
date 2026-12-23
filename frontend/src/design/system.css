@@ -245,20 +245,6 @@ button.answer:active { transform: scale(0.99); }
 }
 .cta--small { min-height: 34px; padding: 0 13px; font-size: 14px; }
 
-/* ── Careers ── */
-.careers { padding-top: 72px; padding-bottom: 90px; }
-.careers header { display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; align-items: end; margin-bottom: 56px; }
-.careers header p { margin: 0; font-size: 18px; letter-spacing: -0.015em; color: var(--color-text-2); }
-.careers__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.career { padding: 24px; display: flex; flex-direction: column; transition: border-color 200ms; }
-.career:hover { border-color: var(--color-line-btn); }
-.career .symbol { width: 62%; margin: 6px auto 30px; }
-.career p { margin: 8px 0 0; }
-.career .career__stack { font-size: 14px; color: var(--color-text-3); }
-.career .career__facts { display: flex; justify-content: space-between; margin-top: auto; padding-top: 22px; color: var(--line); }
-.careers__end { display: flex; justify-content: space-between; align-items: center; gap: 32px; margin-top: 56px; }
-.careers__end p { margin: 0; max-width: 560px; color: var(--color-text-2); }
-.careers__end div { display: flex; gap: 8px; }
 
 /* ── Work surfaces ── */
 .desk { background: radial-gradient(#d5d5d5 1px, transparent 1px) 0 0 / 18px 18px var(--color-paper); padding: 26px 22px; }
@@ -271,12 +257,6 @@ button.answer:active { transform: scale(0.99); }
 .site-sketch span { grid-column: 1 / -1; border-radius: 9px; background: var(--color-bar-empty); }
 .site-sketch b { border-radius: 8px; background: var(--color-surface-active); }
 .site-sketch b:nth-of-type(2) { background: var(--line); }
-@media (max-width: 900px) {
-  .careers { padding-top: 40px; }
-  .careers header { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 34px; }
-  .careers__grid { grid-template-columns: minmax(0, 1fr); }
-  .careers__end { flex-direction: column; align-items: flex-start; }
-}
 
 #careers { scroll-margin-top: 62px; }
 

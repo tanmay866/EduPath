@@ -29,7 +29,7 @@ const Privacy = lazy(() => import('./Pages/Legal/Privacy'))
 const HowItWorks = lazy(() => import('./Pages/HowItWorks/HowItWorks'))
 const Contact = lazy(() => import('./Pages/Contact/Contact'))
 const FAQ = lazy(() => import('./Pages/FAQ/FAQ'))
-const Services = lazy(() => import('./Pages/Services/Services'))
+const Tracks = lazy(() => import('./Pages/Tracks/Tracks'))
 
 // Authentication and account.
 const Signup = lazy(() => import('./Pages/Authentication/Signup'))
@@ -173,7 +173,7 @@ const App = () => {
           <Route path="/work" element={<Chrome><HowItWorks /></Chrome>} />
           <Route path="/contact" element={<Chrome><Contact /></Chrome>} />
           <Route path="/faq" element={<Chrome><FAQ /></Chrome>} />
-          <Route path="/services" element={<Chrome><Services /></Chrome>} />
+          <Route path="/services" element={<Chrome><Tracks /></Chrome>} />
           {/* Had its own explainer, now part of How it works. */}
           <Route path="/roadmap" element={<Navigate to="/work" replace />} />
           {/* The plan lives at a URL that names the page. It used to be
