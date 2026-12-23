@@ -10,6 +10,7 @@ import Stairs from './Stairs';
 import { planFor } from './plans';
 import { questionsFor } from './firstQuestions';
 import { readPickedPlan, savePickedPlan } from './pickedPlan';
+import { useSmoothScroll } from './useSmoothScroll';
 import Walkthrough from './Walkthrough';
 import CareerTable from './CareerTable';
 import ats from './screens/ats.webp';
@@ -33,6 +34,7 @@ const OPENS_WITH = { career: TRACKS[0].name, hours: TRACK_PACE_HOURS };
  */
 const Home = () => {
   const [{ career, hours }, setPick] = useState(() => readPickedPlan() ?? OPENS_WITH);
+  const scrollTo = useSmoothScroll();
   const pick = (change) => {
     const next = { career, hours, ...change };
     setPick(next);
@@ -57,7 +59,7 @@ const Home = () => {
         </div>
       </section>
 
-      <CareerTable career={career} onCareer={setCareer} />
+      <CareerTable career={career} onCareer={setCareer} scrollTo={scrollTo} />
 
       <section id="apply" className="lp-in apply">
         <div className="apply__shot" data-slot="resume" data-kind="product">

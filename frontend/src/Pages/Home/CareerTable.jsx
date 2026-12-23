@@ -3,14 +3,14 @@ import { TRACKS } from './tracks';
 import { HOURS, planFor } from './plans';
 
 /** Every career at every pace. Choosing one redraws the plan at the top. */
-const CareerTable = ({ career, onCareer }) => {
+const CareerTable = ({ career, onCareer, scrollTo }) => {
   const showPlan = (name) => {
     onCareer(name);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const planner = document.getElementById('planner');
+    if (!planner) return;
     // The keyboard goes with the page, or the next Tab would jump back here.
-    planner?.focus({ preventScroll: true });
-    planner?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+    planner.focus({ preventScroll: true });
+    scrollTo(planner);
   };
 
   return (
