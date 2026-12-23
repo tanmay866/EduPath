@@ -19,7 +19,7 @@ test('Start free follows sign-in and sign-out across the homepage and header', (
   expect(screen.queryByText('Start free')).toBeNull();
   rerender(page(false));
   const links = screen.getAllByText('Start free');
-  expect(links).toHaveLength(4);
+  expect(links).toHaveLength(3);
   links.forEach(link => expect(link).toHaveAttribute('href', '/signup'));
   rerender(page(true));
   expect(screen.queryByText('Start free')).toBeNull();

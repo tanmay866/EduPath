@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import FootTrail from './FootTrail';
 import { Wordmark, MicroLabel } from './primitives';
 import AccountMenu from './AccountMenu';
 import { CareerSymbol } from './CareerSymbol';
@@ -258,7 +257,6 @@ const FooterLink = ({ link }) => {
 
 export const SiteFooter = ({ columns = [], blurb, contact = [], note }) => (
   <footer style={{ borderTop: '1px solid var(--color-line)', padding: '48px 0' }}>
-    <FootTrail />
     <div className="shell__in">
       <div style={{ display: 'flex', gap: 56, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {/* Brand. Grows to fill, but stops before the measure gets unreadable. */}

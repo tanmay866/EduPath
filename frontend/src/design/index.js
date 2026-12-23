@@ -17,7 +17,6 @@ export { PHONE_COUNTRY_CODE, PHONE_DIGITS, normalizePhone, formatPhone, isStored
 export { TableHead, TableRow, NumCell, ActionCell, OrdinalRow, ListItem, TableScroll } from './Table';
 export { WeekStrip } from './WeekStrip';
 export { CareerSymbol } from './CareerSymbol';
-export { Reveal } from './Reveal';
 export { Modal } from './Modal';
 export { BarChart, ShareChart, LabelledBar } from './charts';
 export { AuthShell, LearnerShell, AdminShell, EditorialShell, EditorialSection, SiteFooter } from './shells';

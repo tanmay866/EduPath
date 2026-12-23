@@ -6,6 +6,7 @@ import { useCareerRoles } from '../../hooks/useCareerRoles';
 import { useAuth } from '../Context/useAuth';
 import JourneySteps from '../../component/JourneySteps';
 import { saveDraft, readDraft, clearDraft, hasContent } from './draft';
+import { readPickedPlan, clearPickedPlan } from '../Home/pickedPlan';
 import {
   Card, CardHeader, CardFooterNote, Button, Field, FieldGroup, Input,
   MicroLabel, Loading, InlineMessage, type,
@@ -59,6 +60,11 @@ const Onboarding = () => {
   // Set when answers were recovered, so the restore is announced rather than
   // silently pre-filling fields the user does not remember typing.
   const [restored, setRestored] = useState(false);
+  // Only answers somebody gave are worth keeping. Saving a prefilled form
+  // would let it outrank a newer pick, or the profile, on the next visit.
+  const [edited, setEdited] = useState(false);
+  // Set when the job and hours came from the plan picked on the landing page.
+  const [fromPick, setFromPick] = useState(false);
   const [form, setForm] = useState({
     target_role: '',
     experience_level: '',
@@ -79,10 +85,13 @@ const Onboarding = () => {
     getProfile()
       .then((response) => {
         const p = response?.data || {};
+        // Only for an account with no career yet, so it can suggest but never
+        // overrule: the saved role and the hours that go with it stay paired.
+        const picked = p.target_role ? null : readPickedPlan();
         const saved = {
-          target_role: p.target_role || '',
+          target_role: p.target_role || picked?.career || '',
           experience_level: p.experience_level || '',
-          hours_per_week: p.hours_per_week ? String(p.hours_per_week) : '',
+          hours_per_week: String(p.hours_per_week || picked?.hours || ''),
           learning_style: p.learning_style || 'mixed',
           current_skills: Array.isArray(p.current_skills)
             ? p.current_skills.map((s) => (typeof s === 'string' ? s : s?.skill)).filter(Boolean)
@@ -99,6 +108,7 @@ const Onboarding = () => {
           setRestored(true);
         } else {
           setForm(saved);
+          setFromPick(Boolean(picked));
         }
       })
       .catch((error) => console.error('Could not prefill onboarding:', error))
@@ -108,12 +118,13 @@ const Onboarding = () => {
   // Keep the draft current. Skipped while the initial load is running, or the
   // empty starting state would overwrite a good draft before it is read.
   useEffect(() => {
-    if (loading) return;
+    if (loading || !edited) return;
     if (!hasContent(form)) return;
     saveDraft(user?.id, form);
-  }, [form, loading, user?.id]);
+  }, [form, loading, edited, user?.id]);
 
   const change = ({ target }) => {
+    setEdited(true);
     setForm((prev) => ({ ...prev, [target.name]: target.value }));
     setErrors((prev) => ({ ...prev, [target.name]: undefined }));
   };
@@ -121,15 +132,18 @@ const Onboarding = () => {
   const addSkill = () => {
     const value = skillInput.trim();
     if (!value || form.current_skills.includes(value)) { setSkillInput(''); return; }
+    setEdited(true);
     setForm((prev) => ({ ...prev, current_skills: [...prev.current_skills, value] }));
     setSkillInput('');
   };
 
-  const removeSkill = (skill) =>
+  const removeSkill = (skill) => {
+    setEdited(true);
     setForm((prev) => ({
       ...prev,
       current_skills: prev.current_skills.filter((s) => s !== skill),
     }));
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -157,6 +171,7 @@ const Onboarding = () => {
       // navigating, or coming back here would offer to restore answers that
       // are already on the account.
       clearDraft(user?.id);
+      clearPickedPlan();
 
       // The API is the authority on profile_complete — it decides from what
       // was actually stored. Writing the flag by hand here is how the two
@@ -193,6 +208,12 @@ const Onboarding = () => {
       {restored && (
         <InlineMessage tone="info" style={{ marginBottom: 22 }}>
           We kept what you had already filled in. Change anything that is out of date.
+        </InlineMessage>
+      )}
+
+      {fromPick && (
+        <InlineMessage tone="info" style={{ marginBottom: 22 }}>
+          We filled in the job and hours you picked. Choose your level to finish.
         </InlineMessage>
       )}
 

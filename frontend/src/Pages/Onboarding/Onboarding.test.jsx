@@ -5,9 +5,11 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 import Onboarding from './Onboarding';
 import { getProfile, updateProfile } from '../Services/profileService';
+import { readPickedPlan, savePickedPlan } from '../Home/pickedPlan';
+import { saveDraft } from './draft';
 
 vi.mock('../Services/profileService');
-vi.mock('../../hooks/useCareerRoles', () => ({ useCareerRoles: () => ({ roles: ['MERN Developer'] }) }));
+vi.mock('../../hooks/useCareerRoles', () => ({ useCareerRoles: () => ({ roles: ['MERN Developer', 'DevOps Engineer'] }) }));
 const auth = { user: { id: 'u1' }, isAuthenticated: true, refresh: vi.fn().mockResolvedValue() };
 vi.mock('../Context/useAuth', () => ({ useAuth: () => auth }));
 
@@ -67,5 +69,60 @@ describe('setting up a new account', () => {
     await fill();
     await save();
     expect(await screen.findByText('job fit')).toBeInTheDocument();
+  });
+});
+
+describe('coming from a plan picked on the landing page', () => {
+  beforeEach(() => savePickedPlan({ career: 'DevOps Engineer', hours: 20 }));
+
+  test('starts from the job and hours already picked, and says so', async () => {
+    show();
+    expect(await screen.findByLabelText('Target role')).toHaveValue('DevOps Engineer');
+    expect(screen.getByLabelText('Hours per week')).toHaveValue(20);
+    expect(screen.getByLabelText('Experience level')).toHaveValue('');
+    expect(screen.getByText(/job and hours you picked/)).toBeInTheDocument();
+  });
+
+  test('is forgotten once saved', async () => {
+    show();
+    await userEvent.selectOptions(await screen.findByLabelText('Experience level'), 'beginner');
+    await save();
+    expect(await screen.findByText('today')).toBeInTheDocument();
+    expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ target_role: 'DevOps Engineer', hours_per_week: 20 }));
+    expect(readPickedPlan()).toBeNull();
+  });
+
+  test('never replaces what the account already has', async () => {
+    getProfile.mockResolvedValue({ data: { target_role: 'MERN Developer', hours_per_week: 8 } });
+    show();
+    expect(await screen.findByLabelText('Target role')).toHaveValue('MERN Developer');
+    expect(screen.getByLabelText('Hours per week')).toHaveValue(8);
+    expect(screen.queryByText(/job and hours you picked/)).toBeNull();
+  });
+
+  test('gives way to answers typed earlier', async () => {
+    saveDraft('u1', { target_role: 'MERN Developer', hours_per_week: '6' });
+    show();
+    expect(await screen.findByLabelText('Target role')).toHaveValue('MERN Developer');
+    expect(screen.getByLabelText('Hours per week')).toHaveValue(6);
+  });
+
+  test('a newer pick wins over one that was only looked at', async () => {
+    const { unmount } = show();
+    expect(await screen.findByLabelText('Target role')).toHaveValue('DevOps Engineer');
+    unmount();
+    savePickedPlan({ career: 'MERN Developer', hours: 5 });
+    show();
+    expect(await screen.findByLabelText('Target role')).toHaveValue('MERN Developer');
+    expect(screen.getByLabelText('Hours per week')).toHaveValue(5);
+  });
+
+  test('answers typed here are still kept for next time', async () => {
+    const { unmount } = show();
+    await userEvent.selectOptions(await screen.findByLabelText('Experience level'), 'advanced');
+    unmount();
+    show();
+    expect(await screen.findByLabelText('Experience level')).toHaveValue('advanced');
+    expect(screen.getByText(/kept what you had already filled in/)).toBeInTheDocument();
   });
 });

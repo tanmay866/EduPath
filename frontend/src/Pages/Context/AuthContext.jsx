@@ -7,6 +7,7 @@ import {
   mergeSession,
   clearSession,
 } from '../../utils/session';
+import { clearPickedPlan } from '../Home/pickedPlan';
 
 /**
  * One source of truth for who is signed in.
@@ -42,6 +43,7 @@ export const AuthProvider = ({ children }) => {
 
   const signOut = useCallback(() => {
     clearSession();
+    clearPickedPlan();
     setSession({ token: null, user: null });
   }, []);
 

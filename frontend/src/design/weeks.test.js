@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
-import { climb, weekBars } from './weeks';
-import { TRACKS } from '../Pages/Home/tracks';
-import routes from '../Pages/Home/routes.json';
+import { weekBars } from './weeks';
+import { TRACKS, TRACK_PACE_HOURS } from '../Pages/Home/tracks';
+import { HOURS, planFor } from '../Pages/Home/plans';
 
 describe('the week chart', () => {
   test('has one bar per week, marking what is done, now and still to come', () => {
@@ -19,27 +19,13 @@ describe('the week chart', () => {
   });
 });
 
-describe('the landing routes', () => {
+describe('the landing plans', () => {
   test.each(TRACKS.map((track) => [track.name, track]))('%s agrees with the track list', (name, track) => {
-    expect(routes[name]).toHaveLength(track.nodes);
-    expect(routes[name].at(-1).week).toBeLessThanOrEqual(track.weeks);
-  });
-});
-
-describe('climb', () => {
-  const stops = [{ skill: 'HTML', week: 1 }, { skill: 'CSS', week: 1 }, { skill: 'React', week: 3 }];
-
-  test('names the skill each week belongs to', () => {
-    expect(climb(stops, 4).map((bar) => bar.skill)).toEqual(['CSS', 'CSS', 'React', 'React']);
-  });
-
-  test('never goes down, and ends at the top', () => {
-    const heights = climb(stops, 4).map((bar) => bar.height);
-    expect([...heights].sort((a, b) => a - b)).toEqual(heights);
-    expect(heights.at(-1)).toBe(1);
-  });
-
-  test('has nothing to draw without weeks', () => {
-    expect(climb([], 0)).toEqual([]);
+    HOURS.forEach((hours) => {
+      const { weeks, skills } = planFor(name, hours);
+      expect(skills).toHaveLength(track.nodes);
+      expect(skills.at(-1)[1]).toBeLessThanOrEqual(weeks);
+    });
+    expect(planFor(name, TRACK_PACE_HOURS).weeks).toBe(track.weeks);
   });
 });

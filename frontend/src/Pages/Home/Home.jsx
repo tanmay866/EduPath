@@ -1,212 +1,86 @@
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
-import './motion.css';
-import './sections.css';
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import StartFree from './StartFree';
-import { CareerSymbol, Reveal, WeekStrip, LabelledBar } from '../../design';
+import { useState } from 'react';
 import { careerLineId } from '../../design/careerLine';
-import { TRACKS, TRACK_PACE_HOURS, TRACK_PACE_LEVEL } from './tracks';
-import routes from './routes.json';
-import Opening from './Opening';
+import { TRACKS, TRACK_PACE_HOURS } from './tracks';
 import SampleTest from './SampleTest';
 import Questions from './Questions';
+import StartFree from './StartFree';
+import './sections.css';
+import Planner from './Planner';
+import Stairs from './Stairs';
+import { planFor } from './plans';
+import { questionsFor } from './firstQuestions';
+import { readPickedPlan, savePickedPlan } from './pickedPlan';
+import Walkthrough from './Walkthrough';
+import CareerTable from './CareerTable';
+import ats from './screens/ats.webp';
+import atsPhone from './screens/ats-phone.webp';
+import './landing.css';
+
+const APPLY = [
+  ['Resume builder', 'Fill it in once and download a clean copy.'],
+  ['Resume check', 'Score it against a job, with the edits to make.'],
+  ['Job Fit', 'Paste a job post and see which skills you still need.'],
+  ['Portfolio', 'Publish your projects at their own address.'],
+];
+
+const OPENS_WITH = { career: TRACKS[0].name, hours: TRACK_PACE_HOURS };
 
 /**
- * The landing page. Its pictures are EduPath's own screens, and choosing a
- * career changes all of them, so a visitor explores a real route before
- * making an account. Everything here is an example and none of it is a claim:
- * there are no user counts or testimonials because there are none to quote.
+ * The landing page. A visitor picks a job and their hours, and the page shows
+ * the plan EduPath would really make for them. Setup starts from the same
+ * pick. Nothing here is a claim: there are no user counts or testimonials
+ * because there are none to quote.
  */
-
-/** How far along the example learner is. */
-const EXAMPLE_STOP = 4;
-const NEARBY_STOPS = 2;
-const WAVE_BARS = 46;
-
-const Careers = ({ track, onChoose }) => (
-  <section id="careers" className="shell__in hero">
-    <div>
-      <h2 className="display">Your career,<br />week by week</h2>
-      <p>EduPath plans your way to the job you want, and skips what you already know.</p>
-      <div className="hero__actions">
-        <StartFree />
-        <a className="cta-lite round" href="#plan">See the plan</a>
-      </div>
-    </div>
-    <div className="hero__symbol"><CareerSymbol role={track.name} /></div>
-    <div className="hero__careers" role="group" aria-label="Choose a career">
-      {TRACKS.map((item) => (
-        <button key={item.name} type="button" aria-pressed={item === track} data-line={careerLineId(item.name)} onClick={() => onChoose(item)}>
-          {item.name}<span className="num">{`${item.weeks} wk`}</span>
-        </button>
-      ))}
-    </div>
-  </section>
-);
-
-const Feature = ({ id, title, lead, children, flip = false, visual }) => (
-  <section id={id} className={`shell__in feature ${flip ? 'feature--flip' : ''}`}>
-    <h2 className="headline">{title}</h2>
-    <Reveal className="feature__shot">{visual}</Reveal>
-    <p className="feature__text"><b>{lead}</b> {children}</p>
-  </section>
-);
-
-const RoutePreview = ({ track, stops, week }) => (
-  <>
-    <div className="panel__head"><h3>{track.name}</h3><span className="num soft">{`${track.weeks} weeks`}</span></div>
-    <div className="panel--pad"><WeekStrip key={track.name} total={track.weeks} current={week} starts={stops.map((s) => s.week)} /></div>
-    <ul className="rows">
-      {stops.slice(EXAMPLE_STOP - NEARBY_STOPS, EXAMPLE_STOP + NEARBY_STOPS + 1).map((stop, i) => (
-        <li key={stop.skill}>
-          <span className="dot" data-state={i < NEARBY_STOPS ? 'done' : i === NEARBY_STOPS ? 'now' : 'later'} />
-          {stop.skill}<span className="num soft">{`Week ${stop.week}`}</span>
-        </li>
-      ))}
-    </ul>
-  </>
-);
-
-const VoicePreview = () => (
-  <>
-    <div className="panel__head"><h3>Tell me about a bug that took you days to find.</h3><span className="num soft">2 of 5</span></div>
-    <div className="wave" aria-hidden="true">
-      {Array.from({ length: WAVE_BARS }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            '--h': (0.12 + Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.37)) * 0.88).toFixed(2),
-            animationDelay: `-${(i * 97) % 1000}ms`,
-            animationDuration: `${700 + ((i * 53) % 600)}ms`,
-          }}
-        />
-      ))}
-    </div>
-  </>
-);
-
-const Tile = ({ title, text, children, wide = false }) => (
-  <Reveal className={`panel tile ${wide ? 'tile--wide' : ''}`}>
-    <div className="tile__visual">{children}</div>
-    <h2 className="section-title">{title}</h2>
-    <p className="soft">{text}</p>
-  </Reveal>
-);
-
 const Home = () => {
-  const [track, setTrack] = useState(TRACKS[0]);
-  const page = React.useRef(null);
-
-  React.useEffect(() => {
-    if (!window.matchMedia || !window.ResizeObserver) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let scroll;
-    const sync = () => {
-      scroll?.destroy();
-      scroll = reduced.matches ? null : new Lenis({
-        autoRaf: true,
-        anchors: true,
-        stopInertiaOnNavigate: true,
-        lerp: 0.1,
-        syncTouch: false,
-      });
-    };
-    sync();
-    reduced.addEventListener('change', sync);
-    return () => {
-      reduced.removeEventListener('change', sync);
-      scroll?.destroy();
-    };
-  }, []);
-
-  React.useEffect(() => {
-    const root = page.current;
-    if (!window.matchMedia || !window.IntersectionObserver) return;
-    root.classList.add('motion-enabled');
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-    const blocks = root.querySelectorAll('.hero > *, .headline, .feature__text, .landing__end > *');
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('arrived');
-        observer.unobserve(entry.target);
-      }
-    }, { rootMargin: '0px 0px -6% 0px' });
-    blocks.forEach(el => observer.observe(el));
-    let frame;
-    function paint() {
-      frame = null;
-      const hero = root.querySelector('.opening');
-      const box = hero.getBoundingClientRect();
-      const progress = motion.matches ? Math.min(1, Math.max(0, -box.top / box.height)) : 0;
-      if (progress !== 1 || hero.style.getPropertyValue('--scroll') !== '1')
-        hero.style.setProperty('--scroll', progress);
-    }
-    function queue() { frame ??= requestAnimationFrame(paint); }
-    paint();
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
-    motion.addEventListener('change', queue);
-    return () => {
-      root.classList.remove('motion-enabled');
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', queue);
-      motion.removeEventListener('change', queue);
-    };
-  }, [track]);
-  const stops = routes[track.name];
-  const week = stops[EXAMPLE_STOP].week + 1;
+  const [{ career, hours }, setPick] = useState(() => readPickedPlan() ?? OPENS_WITH);
+  const pick = (change) => {
+    const next = { career, hours, ...change };
+    setPick(next);
+    savePickedPlan(next);
+  };
+  const setCareer = (name) => pick({ career: name });
+  const setHours = (perWeek) => pick({ hours: perWeek });
+  const plan = planFor(career, hours);
 
   return (
-    <div ref={page} className="landing" data-line={careerLineId(track.name)}>
-      <Opening key={track.name} track={track} stops={stops} />
-      <Careers track={track} onChoose={setTrack} />
+    <div className="lp" data-line={careerLineId(career)}>
+      <Planner career={career} onCareer={setCareer} hours={hours} onHours={setHours} />
+      <Walkthrough />
 
-      <Feature id="plan" title="See the whole plan before you start" lead="Every skill gets its weeks." visual={<RoutePreview track={track} stops={stops} week={week} />}>
-        {`Nothing is scheduled before the thing it depends on. Timed for a ${TRACK_PACE_LEVEL} at ${TRACK_PACE_HOURS} hours a week.`}
-      </Feature>
-      <Feature flip title="Prove what you know, skip the rest" lead="One test finds your real level." visual={<SampleTest />}>
-        Skills you score well on are shortened or dropped from your plan.
-      </Feature>
-      <Feature title="Practise the interview out loud" lead="Answer by voice or by typing." visual={<VoicePreview />}>
-        Each answer is scored, with what worked and what to fix.
-      </Feature>
-
-      <section className="shell__in tiles" aria-label="More in EduPath">
-        <Tile wide title="Resume check" text="See how well your resume matches a job before you send it.">
-          <div className="scorecard">
-            <b>82</b>
-            <div>{[['Keywords', 74], ['Formatting', 94], ['Impact', 62]].map(([label, value]) => <LabelledBar key={label} label={label} value={value} display="" />)}</div>
+      <section id="try" className="lp-band">
+        <div className="lp-in try">
+          <div>
+            <h2>Try three questions</h2>
+            <p className="lead">The first is from week 1 of your plan. No account needed.</p>
           </div>
-        </Tile>
-        <Tile title="Portfolio" text="Publish your work at its own address.">
-          <span className="address">edupath/<em>asha</em></span>
-        </Tile>
-        <Tile title="This week" text="Always one next step, never a reading list.">
-          <ul className="fan">
-            {['Study the core concepts', 'Complete the exercises', 'Take the weekly quiz'].map((task, i) => (
-              <li key={task} style={{ '--i': i }}><span className="dot" data-state={i ? 'later' : 'done'} />{task}</li>
-            ))}
-          </ul>
-        </Tile>
-        <Tile wide title="Miss a week, keep your place" text="See how far behind you are and carry on. Finished work stays finished.">
-          <WeekStrip key={track.name} total={track.weeks} current={week} starts={stops.map((s) => s.week)} />
-        </Tile>
+          <div className="try__test"><SampleTest key={career} questions={questionsFor(career)} /></div>
+        </div>
+      </section>
+
+      <CareerTable career={career} onCareer={setCareer} />
+
+      <section id="apply" className="lp-in apply">
+        <div className="apply__shot" data-slot="resume" data-kind="product">
+          <picture>
+            <source media="(max-width: 660px)" srcSet={atsPhone} width="708" height="1244" />
+            <img src={ats} alt="A resume check scoring 72 percent, with two edits to make" width="1242" height="1408" loading="lazy" decoding="async" />
+          </picture>
+        </div>
+        <div>
+          <h2>Then send a resume that fits</h2>
+          <dl>{APPLY.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+        </div>
       </section>
 
       <Questions />
 
-      <section className="shell__in start landing__end">
+      <section className="lp-in close">
         <div>
-          <h2 className="display">Start with<br />one test.</h2>
-          <p>Free, and you can change career later. <Link className="text-link" to="/services">Compare the six careers</Link></p>
+          <h2>{`${plan.weeks} weeks. Start with ${plan.skills[0][0]}.`}</h2>
+          <p className="lead">{`Your ${career} plan, at ${hours} hours a week. `}<a className="text-link" href="#planner">Change it</a></p>
           <StartFree />
         </div>
-        <CareerSymbol role={track.name} />
+        <Stairs key={`${career}-${hours}`} plan={plan} bare />
       </section>
     </div>
   );
