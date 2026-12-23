@@ -315,7 +315,7 @@ const ATSAnalyzer = () => {
                 }
                 right={
                   remaining.length > 0 && (
-                    <Button variant="quietClay" onClick={markAllDone}>Mark all done</Button>
+                    <Button variant="quiet" onClick={markAllDone}>Mark all done</Button>
                   )
                 }
               />

@@ -921,7 +921,7 @@ function Section({ label, onAdd, addLabel, children }) {
     <Card>
       <CardHeader
         label={label}
-        right={onAdd && <Button variant="quietClay" onClick={onAdd}>{addLabel}</Button>}
+        right={onAdd && <Button variant="quiet" onClick={onAdd}>{addLabel}</Button>}
       />
       <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</div>
     </Card>
@@ -932,7 +932,7 @@ function Entry({ ordinal, onRemove, children }) {
   return (
     <div style={{ borderTop: ordinal > 1 ? '1px solid var(--color-line-soft)' : 'none', paddingTop: ordinal > 1 ? 20 : 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <MicroLabel size={10.5} color="var(--color-clay)">
+        <MicroLabel size={10.5} color="var(--color-text-3)">
           {String(ordinal).padStart(2, '0')}
         </MicroLabel>
         {onRemove && <Button variant="quiet" onClick={onRemove}>Remove</Button>}

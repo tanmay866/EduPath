@@ -180,7 +180,7 @@ const ResumePage = () => {
       initials={sessionInitials()}
       footLabel={sessionLoginId()}
     >
-      <div style={{ maxWidth: 860, margin: '0 auto', width: '100%' }}>
+      <div>
         {message && <InlineMessage tone="success" style={{ marginBottom: 22 }}>{message}</InlineMessage>}
         {error && <InlineMessage tone="error" style={{ marginBottom: 22 }}>{error}</InlineMessage>}
 

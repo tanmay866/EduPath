@@ -13,7 +13,7 @@ import { API_URL } from '../../config';
 const SCREEN = {
   label: 'CS fundamentals',
   title: 'CS fundamentals',
-  intro: 'Data structures, algorithms, operating systems, networks and databases: what interviews keep coming back to.',
+  intro: 'Programming and DevOps questions, from Python to Docker.',
   about: [
     ['One minute per question', 'The test hands itself in when the time runs out.'],
     ['Change your mind freely', 'Go back and change any answer until you submit.'],

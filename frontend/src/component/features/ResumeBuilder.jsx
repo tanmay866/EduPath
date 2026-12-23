@@ -252,7 +252,7 @@ const Section = ({ label, onAdd, addLabel, children }) => (
   <Card id={sectionId(label)} className="resume-section" tabIndex={-1}>
     <CardHeader
       label={label}
-      right={onAdd && <Button variant="quietClay" onClick={onAdd}>{addLabel}</Button>}
+      right={onAdd && <Button variant="quiet" onClick={onAdd}>{addLabel}</Button>}
     />
     <p className="docs-muted">{sections[label]}</p>
     <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</div>
@@ -263,7 +263,7 @@ const Section = ({ label, onAdd, addLabel, children }) => (
 const Entry = ({ ordinal, onRemove, children }) => (
   <div style={{ borderTop: ordinal > 1 ? '1px solid var(--color-line-soft)' : 'none', paddingTop: ordinal > 1 ? 20 : 0 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-      <MicroLabel size={10.5} color="var(--color-clay)">
+      <MicroLabel size={10.5} color="var(--color-text-3)">
         {String(ordinal).padStart(2, '0')}
       </MicroLabel>
       {onRemove && <Button variant="quiet" onClick={onRemove}>Remove</Button>}
@@ -951,7 +951,7 @@ function ResumeBuilder() {
 
   return (
     <LearnerShell heading={<DocumentHeading title={showPreview ? 'Resume preview' : 'Resume builder'}>
-      {showPreview ? 'Review your document and choose a download format.' : 'Start with your contact details. Choose a section to edit or jump to the live preview.'}
+      {showPreview ? 'Review your document and choose a download format.' : 'Start with your contact details. The preview updates as you type.'}
     </DocumentHeading>}>
 
       {message && (
@@ -965,7 +965,8 @@ function ResumeBuilder() {
               {label === 'Personal information' ? 'Contact' : label}
             </button>
           ))}
-          <button type="button" onClick={() => jump('resume-document')}>Preview &amp; generate</button>
+          {/* Only where the preview is below the form rather than beside it. */}
+          <button type="button" className="resume-jump__preview" onClick={() => jump('resume-document')}>Preview</button>
         </nav>
       )}
       <div className="stack-sm docs-resume" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 22, alignItems: 'start' }}>
@@ -1190,7 +1191,7 @@ function ResumeBuilder() {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                       <MicroLabel size={11}>Responsibilities *</MicroLabel>
-                      <Button variant="quietClay" onClick={() => addResponsibility(index)}>Add line</Button>
+                      <Button variant="quiet" onClick={() => addResponsibility(index)}>Add line</Button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       {exp.responsibilities.map((resp, respIndex) => (
@@ -1240,7 +1241,7 @@ function ResumeBuilder() {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                       <MicroLabel size={11}>Technologies</MicroLabel>
-                      <Button variant="quietClay" onClick={() => addTechnology(index)}>Add one</Button>
+                      <Button variant="quiet" onClick={() => addTechnology(index)}>Add one</Button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       {proj.technologies.map((tech, techIndex) => (
@@ -1271,7 +1272,7 @@ function ResumeBuilder() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <MicroLabel size={11}>Technical</MicroLabel>
-                  <Button variant="quietClay" onClick={() => addSkill('technical')}>Add one</Button>
+                  <Button variant="quiet" onClick={() => addSkill('technical')}>Add one</Button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {resumeData.skills.technical.map((skill, index) => (
@@ -1289,7 +1290,7 @@ function ResumeBuilder() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <MicroLabel size={11}>Soft</MicroLabel>
-                  <Button variant="quietClay" onClick={() => addSkill('soft')}>Add one</Button>
+                  <Button variant="quiet" onClick={() => addSkill('soft')}>Add one</Button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {resumeData.skills.soft.map((skill, index) => (

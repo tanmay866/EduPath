@@ -98,7 +98,7 @@ const AssessmentHub = () => {
     {
       art: 'cs',
       title: 'CS Fundamentals',
-      description: 'Questions on operating systems, networks, databases and data structures.',
+      description: 'Programming and DevOps questions, from Python to Docker.',
       path: '/assessment-hub/cs-fundamentals',
       resultsPath: '/assessment-hub/cs-fundamentals/results',
       duration: '5 to 20 min',
